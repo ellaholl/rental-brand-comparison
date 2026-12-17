@@ -1,0 +1,75 @@
+# Weekly refresh: collect new reviews, add them to data/reviews.csv,
+# rerun the sentiment analysis and republish the dashboard in docs/.
+# GitHub Pages serves docs/, so the live dashboard updates when this commits.
+name: Update review dashboard
+
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays 14:17 UTC (9:17 a.m. New York in winter)
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-dashboard
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect App Store reviews
+        run: python collect_reviews.py appstore --out data/appstore.csv
+
+      - name: Collect Reddit posts (only if API keys are set)
+        if: env.REDDIT_CLIENT_ID != ''
+        continue-on-error: true
+        env:
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          REDDIT_USER_AGENT: ${{ secrets.REDDIT_USER_AGENT }}
+        run: python collect_reviews.py reddit --out data/reddit.csv
+
+      - name: Add new reviews to the dataset
+        id: merge
+        run: |
+          # The existing file goes first so its rows (and any hand labels) win on duplicates.
+          python collect_reviews.py merge data/reviews.csv data/appstore.csv $(ls data/reddit.csv 2>/dev/null) --out data/reviews.csv
+          if git diff --quiet -- data/reviews.csv; then
+            echo "No new reviews this week."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild the dashboard
+        if: steps.merge.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          python compare.py --input data/reviews.csv --out docs
+          mv docs/dashboard.html docs/index.html
+
+      - name: Commit and push
+        if: steps.merge.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data/reviews.csv docs
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "Weekly review update: $(date -u +%Y-%m-%d)"
+          git push

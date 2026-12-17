@@ -39,6 +39,19 @@ of mentions. Cells with fewer than 5 mentions are greyed out.
 Per pair of brands: difference in mean sentiment with a bootstrap interval, a permutation-test p-value corrected
 with the Holm method, and the Cliff's delta effect size.
 
+## Weekly automatic update
+`.github/workflows/update-dashboard.yml` runs every Monday (and on demand from the Actions tab):
+
+1. Collects the latest App Store reviews for all three brands (Apple's public review feed, up to about 500 per app).
+2. Collects Reddit posts too, but only if the repository has the secrets `REDDIT_CLIENT_ID`,
+   `REDDIT_CLIENT_SECRET` and `REDDIT_USER_AGENT`. Without them this step is skipped.
+3. Adds new reviews to `data/reviews.csv`. Duplicates are dropped and existing rows, including hand labels, are kept,
+   so the dataset grows over time instead of being replaced.
+4. If anything is new, reruns `compare.py` into `docs/` and commits. GitHub Pages serves `docs/`, so the live
+   dashboard updates on its own. A week with no new reviews makes no commit.
+
+To add reviews by hand, append rows to `data/reviews.csv` with the same columns and push; the next run includes them.
+
 ## Collecting data responsibly
 - Use reviews that are public and that you may use. Check each site's terms first. Many forbid scraping.
 - Prefer manual collection, official exports or documented APIs, and cite each source.
