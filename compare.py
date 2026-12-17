@@ -66,22 +66,25 @@ def review_records(df):
 
 
 def aspect_records(asp, df):
-    """One compact row per theme sentence: [brand, theme, date, score]."""
+    """One compact row per theme sentence: [brand, theme, date, score, source]."""
     if not len(asp):
         return []
     dates = df.set_index("review_id")["date"] if "date" in df else None
+    sources = df.set_index("review_id")["source"]
     out = []
     for r in asp.itertuples():
         d = None if dates is None or pd.isna(dates.get(r.review_id)) else dates[r.review_id].strftime("%Y-%m-%d")
-        out.append([r.brand, r.theme, d, round(float(r.score), 4)])
+        out.append([r.brand, r.theme, d, round(float(r.score), 4), sources[r.review_id]])
     return out
 
 
 def example_sentences(asp, df=None):
     if not len(asp):
         return []
-    if df is not None and "date" in df:
-        asp = asp.assign(date=asp["review_id"].map(df.set_index("review_id")["date"]).dt.strftime("%Y-%m-%d"))
+    if df is not None:
+        asp = asp.assign(source=asp["review_id"].map(df.set_index("review_id")["source"]))
+        if "date" in df:
+            asp = asp.assign(date=asp["review_id"].map(df.set_index("review_id")["date"]).dt.strftime("%Y-%m-%d"))
     rows = []
     # Pick examples per year too, so a date filter still has sentences to show.
     keys = ["brand", "theme"] + (["year"] if "date" in asp else [])
@@ -92,7 +95,7 @@ def example_sentences(asp, df=None):
         rows.append(pick.drop_duplicates("sentence"))
     ex = pd.concat(rows)
     ex["text"] = ex["sentence"].map(lambda s: s if len(s) <= SNIPPET_CHARS else s[:SNIPPET_CHARS].rstrip() + "…")
-    cols = ["brand", "theme", "score", "text"] + (["date"] if "date" in ex else [])
+    cols = ["brand", "theme", "score", "text"] + [c for c in ("date", "source") if c in ex]
     return ex[cols].to_dict("records")
 
 

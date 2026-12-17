@@ -59,6 +59,13 @@ h3{font-size:15px;font-weight:600;margin:0 0 6px}
 .seg button:hover{color:var(--ink);background:#222226}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 select,input[type=date]{background:var(--panel);color:var(--ink);border:1px solid #34343C;border-radius:999px;padding:6px 12px;font:13px Inter,system-ui,sans-serif;color-scheme:dark}
+.srcbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--bg);border-radius:999px;padding:6px;margin:0 0 12px;width:fit-content;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.srcbar .lab{font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding:0 8px 0 10px}
+.srcbar .hint{color:var(--dim);font-size:12.5px;padding:0 10px 0 4px}
+.src{background:none;border:1px solid #34343C;color:var(--mute);font:500 14px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.src[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.src:disabled{cursor:default}
+.src .n{font:12px "JetBrains Mono",monospace;opacity:.7;margin-left:6px}
 .rnote{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--bg);border-radius:999px;padding:8px 16px;margin:0 0 12px;font-size:13px;color:var(--mute);max-width:100%}
 .rnote b{color:var(--ink);font-weight:500}
 .rnote .muted{color:var(--dim)}
@@ -79,7 +86,7 @@ select,input[type=date]{background:var(--panel);color:var(--ink);border:1px soli
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .stackc{display:grid;gap:12px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}.logo span{display:none}}
-@media(max-width:640px){nav{display:none}.range,.rnote{border-radius:20px}.range .lab{width:100%;padding:4px 10px 0}main{padding-top:28px}}
+@media(max-width:640px){nav{display:none}.range,.rnote,.srcbar{border-radius:20px}.range .lab{width:100%;padding:4px 10px 0}main{padding-top:28px}}
 .sub,.note{color:var(--dim);font-size:13px;margin:0 0 14px}
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .alltime{display:inline-block;border:1px solid #34343C;border-radius:99px;padding:1px 10px;font:12px "JetBrains Mono",monospace;color:var(--mute);margin-left:8px;vertical-align:1px}
@@ -147,6 +154,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
   <select id="yearSel" aria-label="Calendar year"></select>
   <input type="date" id="fromIn" aria-label="From date"><span class="to">to</span><input type="date" id="toIn" aria-label="To date">
 </div>
+<div class="srcbar" id="srcbar" role="group" aria-label="Review source"></div>
 <div id="banner"></div>
 <div class="rnote" id="rnote"></div>
 <div class="tiles" id="kpis"></div>
@@ -172,7 +180,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
     <p class="sub">Mean sentiment per brand for each calendar year in the range, with a 95% bootstrap interval. Hollow dots rest on fewer than 10 reviews.</p>
     <div id="yearly"></div></div>
   <div class="card"><h3>Review counts</h3>
-    <p class="sub">By brand and source, in the selected range.</p>
+    <p class="sub">By brand and source, for the selected range and sources.</p>
     <div id="sources"></div></div>
 </div>
 
@@ -191,7 +199,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
 
 <h2 id="tests">Tests</h2>
 <div class="card scroll" style="margin-bottom:12px"><h3>Head-to-head tests<span class="alltime">all reviews</span></h3>
-  <p class="sub">Not affected by the date range: significance tests need the full samples. Difference in mean sentiment (first minus second brand) with a 95% interval, a permutation-test p-value corrected with Holm, and Cliff's delta effect size.</p>
+  <p class="sub">Not affected by the date range or source filter: significance tests need the full samples. Difference in mean sentiment (first minus second brand) with a 95% interval, a permutation-test p-value corrected with Holm, and Cliff's delta effect size.</p>
   <div id="pairs"></div></div>
 <div class="grid">
   <div class="card"><h3>Model validation<span class="alltime">all reviews</span></h3>
@@ -201,7 +209,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
     <ul class="lim">
       <li>Keyword tagging misses indirect wording, and a word can match an unrelated sentence.</li>
       <li>VADER can misread sarcasm and mixed sentiment.</li>
-      <li>Public reviews are not a random sample of customers, and each source attracts different people.</li>
+      <li>Public reviews are not a random sample of customers, and each source attracts different people. Today every review comes from the Apple App Store, so Android users and people who never review are not represented.</li>
       <li>Brands below the minimum sample size get no verdict, so their results are less certain.</li>
     </ul></div>
 </div>
@@ -240,7 +248,7 @@ const scoreColor = v => v>=0 ? `rgba(102,152,204,${Math.min(1,v*1.5)*0.8+0.1})` 
 // ----- header
 (function(){
   const m=D.meta;
-  $("announce").textContent = `${D.brands.map(b=>b.brand).join(" · ")} · ${m.n_reviews} reviews · updated weekly · last refresh ${m.generated}`;
+  $("announce").textContent = `${D.brands.map(b=>b.brand).join(" · ")} · source: ${[...new Set((D.reviews||[]).map(r=>r[4]))].map(x=>({"apple-app-store":"Apple App Store","google-play":"Google Play","reddit":"Reddit"}[x]||x)).join(", ")} · ${m.n_reviews} reviews · updated weekly · last refresh ${m.generated}`;
   if(m.synthetic) $("banner").innerHTML = `<div class="banner"><b>Synthetic data.</b> These results come from example rows written to test the code, not real reviews.</div>`;
   $("foot").innerHTML = `<span>Built with Python, pandas and VADER</span><span>Model: ${esc(m.model.toUpperCase())}</span><span>Min ${m.min_n} reviews per brand</span><a href="https://github.com/ellaholl/rental-brand-comparison">Source on GitHub</a>`;
 })();
@@ -249,7 +257,13 @@ const scoreColor = v => v>=0 ? `rgba(102,152,204,${Math.min(1,v*1.5)*0.8+0.1})` 
 const BRANDS = D.brands.map(b=>b.brand);
 const MIN_N = D.meta.min_n, MIN_THEME_N = D.meta.min_theme_n || 5;
 const R = (D.reviews||[]).map(r=>({brand:r[0], date:r[1], score:r[2], rating:r[3], source:r[4]}));
-const A = (D.aspects||[]).map(r=>({brand:r[0], theme:r[1], date:r[2], score:r[3]}));
+const A = (D.aspects||[]).map(r=>({brand:r[0], theme:r[1], date:r[2], score:r[3], source:r[4]}));
+const SOURCE_LABEL = {"apple-app-store":"Apple App Store", "google-play":"Google Play", "reddit":"Reddit", "trustpilot-export":"Trustpilot"};
+const srcLabel = s => SOURCE_LABEL[s] || String(s).replace(/[-_]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const SOURCES = [...new Set(R.map(r=>r.source))].sort((a,b)=>R.filter(r=>r.source===b).length-R.filter(r=>r.source===a).length);
+let SRC = new Set(SOURCES);                              // selected sources
+const srcOK = s => s===undefined || SRC.has(s);
+const srcText = () => SRC.size===SOURCES.length ? (SOURCES.length===1 ? srcLabel(SOURCES[0]) : "all sources") : [...SRC].map(srcLabel).join(" + ");
 const ANCHOR = D.meta.generated;                       // "today" for relative ranges = the day the data was refreshed
 const DATED = R.filter(r=>r.date).map(r=>r.date).sort();
 const FIRST = DATED[0] || ANCHOR, LAST = DATED[DATED.length-1] || ANCHOR;
@@ -264,6 +278,7 @@ const PRESETS = [
 ];
 let RANGE = {from:null, to:null, label:"All time", id:"all"};
 const inRange = d => d!=null ? (!RANGE.from || d>=RANGE.from) && (!RANGE.to || d<=RANGE.to) : RANGE.id==="all";
+const keep = r => inRange(r.date) && srcOK(r.source);
 const fmtDate = s => s ? new Date(s+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}) : "";
 
 // ===== small stats helpers (mirror analyze.py)
@@ -309,10 +324,11 @@ function themeMatrix(rows){
 // ===== renderers
 function renderLede(rows, bs){
   const ok=bs.filter(b=>b.reviews).sort((a,b)=>b.mean_sentiment-a.mean_sentiment);
+  const what = SRC.size===1 ? `${srcLabel([...SRC][0])} reviews` : "reviews";
   const when = RANGE.id==="all" ? "since " + new Date(FIRST+"T00:00:00Z").getUTCFullYear() : RANGE.label.toLowerCase().replace(/^year /,"in ");
-  if(ok.length<2){ $("lede").innerHTML=`App Store reviews of three clothing rental subscriptions, scored for sentiment. <b>${rows.length}</b> reviews ${esc(when)}.`; return; }
+  if(ok.length<2){ $("lede").innerHTML=`${esc(what)} of three clothing rental subscriptions, scored for sentiment. <b>${rows.length}</b> reviews ${esc(when)}.`; return; }
   const hi=ok[0], lo=ok[ok.length-1];
-  $("lede").innerHTML = `Across <b>${rows.length}</b> App Store reviews ${esc(when)}, <b>${esc(hi.brand)}</b> customers are the most positive (${sgn(hi.mean_sentiment)} on a −1 to +1 scale) and <b>${esc(lo.brand)}</b> customers the least (${sgn(lo.mean_sentiment)}).`;
+  $("lede").innerHTML = `Across <b>${rows.length}</b> ${esc(what)} ${esc(when)}, <b>${esc(hi.brand)}</b> customers are the most positive (${sgn(hi.mean_sentiment)} on a −1 to +1 scale) and <b>${esc(lo.brand)}</b> customers the least (${sgn(lo.mean_sentiment)}).`;
 }
 function renderNote(rows){
   const days = RANGE.from && RANGE.to ? Math.round((new Date(RANGE.to)-new Date(RANGE.from))/864e5)+1 : null;
@@ -320,7 +336,7 @@ function renderNote(rows){
   const per = BRANDS.map(b=>`${esc(b)} ${rows.filter(r=>r.brand===b).length}`).join(" · ");
   const few = BRANDS.filter(b=>rows.filter(r=>r.brand===b).length<MIN_N);
   $("rnote").innerHTML = `<b>${esc(RANGE.label)}</b><span class="muted">${span}${days?` (${days} days)`:""}</span>
-    <span><b>${rows.length}</b> reviews</span><span class="muted">${per}</span>
+    <span><b>${rows.length}</b> reviews from ${esc(srcText())}</span><span class="muted">${per}</span>
     ${RANGE.id!=="all"&&RANGE.id!=="custom"&&!RANGE.id.startsWith("y")?`<span class="muted">Relative to the last refresh, ${fmtDate(ANCHOR)}</span>`:""}
     ${few.length&&rows.length?`<span class="chip warn">Below ${MIN_N} reviews: ${few.map(esc).join(", ")}</span>`:""}`;
 }
@@ -405,8 +421,8 @@ function renderGapsShared(matrix, rows){
   $("sources").innerHTML = BRANDS.map(b=>{
     const t=tot(b), parts=src.map(s=>[s,rows.filter(r=>r.brand===b&&r.source===s).length]).filter(p=>p[1]);
     return `<div class="srow"><div class="nm">${esc(b)}<div style="color:var(--muted);font-weight:400;font-size:12px">${t} reviews</div></div>
-      ${t?`<div class="stack" style="width:${t/max*100}%;min-width:40px">${parts.map(([s,n])=>`<div style="width:${n/t*100}%;background:${SC[src.indexOf(s)%SC.length]}" title="${esc(s)}: ${n}">${n/t>=.15?n:""}</div>`).join("")}</div>`:`<div class="empty" style="padding:0">none</div>`}</div>`;
-  }).join("") + `<div class="legend">${src.map((s,i)=>`<span><i style="background:${SC[i%SC.length]}"></i>${esc(s)}</span>`).join("")}</div>`;
+      ${t?`<div class="stack" style="width:${t/max*100}%;min-width:40px">${parts.map(([s,n])=>`<div style="width:${n/t*100}%;background:${SC[src.indexOf(s)%SC.length]}" title="${esc(srcLabel(s))}: ${n}">${n/t>=.15?n:""}</div>`).join("")}</div>`:`<div class="empty" style="padding:0">none</div>`}</div>`;
+  }).join("") + `<div class="legend">${src.map((s,i)=>`<span><i style="background:${SC[i%SC.length]}"></i>${esc(srcLabel(s))}</span>`).join("")}</div>`;
 }
 
 // ----- time buckets
@@ -500,26 +516,46 @@ const fb=$("fBrand"), ft=$("fTheme"), fs=$("fSort");
 fb.innerHTML=`<option value="">All brands</option>`+BRANDS.map(b=>`<option>${esc(b)}</option>`).join("");
 ft.innerHTML=`<option value="">All themes</option>`+D.themes.map(t=>`<option value="${t}">${THEME_LABEL(t)}</option>`).join("");
 function renderExplorer(){
-  let rows=D.sentences.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.theme===ft.value)&&(r.date===undefined||inRange(r.date)));
+  let rows=D.sentences.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.theme===ft.value)&&(r.date===undefined||inRange(r.date))&&srcOK(r.source));
   rows.sort((a,b)=>fs.value==="neg"?a.score-b.score:b.score-a.score);
   $("examples").innerHTML = rows.length ? rows.slice(0,20).map(r=>`
     <div class="ex" style="--c:${BRAND_COLOR[r.brand]||"var(--accent)"}">
       <div class="t"><span class="score" style="background:${r.score>=0?"var(--pos)":"var(--neg)"}">${sgn(r.score)}</span>
-      <b style="color:var(--text)">${esc(r.brand)}</b> · ${THEME_LABEL(r.theme)}${r.date?` · ${fmtDate(r.date)}`:""}</div>${esc(r.text)}</div>`).join("")
+      <b style="color:var(--text)">${esc(r.brand)}</b> · ${THEME_LABEL(r.theme)}${r.date?` · ${fmtDate(r.date)}`:""}${r.source?` · ${esc(srcLabel(r.source))}`:""}</div>${esc(r.text)}</div>`).join("")
     : `<div class="empty">No example sentences for this filter and date range.</div>`;
 }
 [fb,ft,fs].forEach(e=>e.addEventListener("change",renderExplorer));
 
 // ----- wire up the range controls
 function render(){
-  const rows=R.filter(r=>inRange(r.date)), bs=brandSummary(rows), matrix=themeMatrix(A.filter(r=>inRange(r.date)));
+  const rows=R.filter(keep), bs=brandSummary(rows), matrix=themeMatrix(A.filter(keep));
+  renderSources();
   renderNote(rows); renderLede(rows, bs); renderKpis(bs); renderSentChart(bs); renderMix(bs);
   renderHeat(matrix); renderGapsShared(matrix, rows); renderTrend(rows); renderYearly(rows); renderExplorer();
   [...$("presets").children].forEach(btn=>btn.setAttribute("aria-pressed", String(btn.dataset.id===RANGE.id)));
   $("yearSel").value = RANGE.id.startsWith("y") && RANGE.id!=="1y" ? RANGE.id.slice(1) : "";
   $("fromIn").value = RANGE.from||""; $("toIn").value = RANGE.to||"";
 }
-function setRange(r){ RANGE=r; try{ history.replaceState(null,"",r.id==="all"?location.pathname:`#range=${r.id==="custom"?`${r.from||""}_${r.to||""}`:r.id}`); }catch(e){} render(); }
+function renderSources(){
+  const counts = s => R.filter(r=>r.source===s && inRange(r.date)).length;
+  const one = SOURCES.length===1;
+  $("srcbar").innerHTML = `<span class="lab">Source</span>` + SOURCES.map(s=>
+    `<button type="button" class="src" data-src="${esc(s)}" aria-pressed="${SRC.has(s)}" ${one?"disabled":""}>${esc(srcLabel(s))}<span class="n">${counts(s)}</span></button>`).join("")
+    + (one ? `<span class="hint">The only source so far. Others (Google Play, Reddit) appear here when added.</span>` : "");
+}
+$("srcbar").addEventListener("click", e=>{
+  const b=e.target.closest("button[data-src]"); if(!b||b.disabled) return;
+  const s=b.dataset.src;
+  if(SRC.has(s)){ if(SRC.size>1) SRC.delete(s); } else SRC.add(s);   // keep at least one source on
+  writeHash(); render();
+});
+function writeHash(){
+  const parts=[];
+  if(RANGE.id!=="all") parts.push(`range=${RANGE.id==="custom"?`${RANGE.from||""}_${RANGE.to||""}`:RANGE.id}`);
+  if(SRC.size!==SOURCES.length) parts.push(`src=${[...SRC].join(",")}`);
+  try{ history.replaceState(null,"",parts.length?`#${parts.join("&")}`:location.pathname); }catch(e){}
+}
+function setRange(r){ RANGE=r; writeHash(); render(); }
 $("presets").innerHTML = PRESETS.map(p=>`<button type="button" data-id="${p.id}">${p.label}</button>`).join("");
 $("presets").addEventListener("click", e=>{ const p=PRESETS.find(p=>p.id===e.target.dataset?.id); if(p) setRange({...p}); });
 const YEARS=[...new Set(DATED.map(d=>d.slice(0,4)))].sort().reverse();
@@ -530,9 +566,11 @@ $("yearSel").addEventListener("change", e=>{ const y=e.target.value; if(y) setRa
   if(from&&to&&from>to) return;
   setRange(from||to ? {id:"custom", label:"Custom range", from, to} : {...PRESETS[0]});
 }); });
-$("gran").addEventListener("change", ()=>renderTrend(R.filter(r=>inRange(r.date))));
+$("gran").addEventListener("change", ()=>renderTrend(R.filter(keep)));
 // restore a range from the address, e.g. #range=1m or #range=2025-01-01_2025-06-30
 (function(){
+  const sm=location.hash.match(/src=([^&]+)/);
+  if(sm){ const want=decodeURIComponent(sm[1]).split(",").filter(s=>SOURCES.includes(s)); if(want.length) SRC=new Set(want); }
   const m=location.hash.match(/range=([^&]+)/); if(!m) return render();
   const v=decodeURIComponent(m[1]), p=PRESETS.find(p=>p.id===v);
   if(p) return setRange({...p});
