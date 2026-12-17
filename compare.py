@@ -145,7 +145,7 @@ def main():
 
     res = run_analysis(raw, a.model, a.min_n, a.permutations)
     out = Path(a.out)
-    save_outputs(res, out)
+    save_outputs(res, out, charts_png=False)  # the dashboard draws these charts itself
 
     results = build_results(res, a)
     (out / "results.json").write_text(json.dumps(results, indent=2))
