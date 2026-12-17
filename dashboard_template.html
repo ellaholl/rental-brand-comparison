@@ -3,213 +3,246 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Nuuly vs BNTO vs Rent the Runway: Review Sentiment Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Dark panels on a linen stripe, Inter + JetBrains Mono, matching the portfolio's project pages. Colours come from the three brands: Rent the Runway's alabaster and thistle
+   for the linen and accent, and each brand's own colour on its tile and chart lines. */
 :root{
-  --bg:#f5f7fa; --card:#ffffff; --text:#14202b; --muted:#5d6b78; --line:#e1e6ec;
-  --pos:#2faa98; --neg:#d9534f; --neu:#aab4be; --accent:#2f6f8f; --warn:#c98b3a;
-  --shadow:0 1px 2px rgba(20,32,43,.06),0 6px 20px rgba(20,32,43,.05);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1620; --card:#16222f; --text:#e8eef4; --muted:#93a3b3; --line:#243445;
-    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1620; --card:#16222f; --text:#e8eef4; --muted:#93a3b3; --line:#243445;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+  --bg:#0E0E10; --panel:#16161A; --ink:#F2F2F0; --mute:#A9A9B0; --dim:#8E8E96; --line:#2A2A30;
+  --accent:#DEC2D8;                          /* Rent the Runway thistle */
+  --alabaster:#F5EFE7; --thistle:#DEC2D8;    /* linen stripe */
+  --pos:#6698CC; --neu:#4A4A52; --neg:#E36888; --warn:#F2D88F;
+  --text:var(--ink); --muted:var(--dim); --card:var(--bg);   /* names the chart code uses */
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.hero{background:linear-gradient(135deg,#17324d,#2f6f8f 55%,#7fd1c7);color:#fff;padding:36px 24px 70px}
-.wrap{max-width:1120px;margin:0 auto}
-.hero h1{margin:0 0 6px;font-size:28px;letter-spacing:-.01em}
-.hero p{margin:0;opacity:.88}
-.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 12px;font-size:12.5px}
-.toggle{float:right;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px}
-main{max-width:1120px;margin:-44px auto 40px;padding:0 24px}
-.banner{background:#fff3d6;color:#6a4a00;border:1px solid #f0d28a;border-radius:12px;padding:10px 16px;margin-bottom:18px;font-size:14px}
-.grid{display:grid;gap:18px}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:18px}
-.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
-@media(max-width:520px){.two{grid-template-columns:1fr}}
-.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px;border:1px solid var(--line);min-width:0}
-.card h2{margin:0 0 2px;font-size:16px}
-.card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
-.section{margin-top:18px}
-.kpi{border-top:5px solid var(--c)}
-.kpi .name{font-weight:650;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.kpi .big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0}
-.kpi .ci{color:var(--muted);font-size:12.5px}
-.kpi .row{display:flex;gap:18px;margin-top:12px;font-size:13px;color:var(--muted)}
-.kpi .row b{display:block;color:var(--text);font-size:16px}
-.badge{font-size:11.5px;border-radius:999px;padding:2px 9px;background:rgba(201,139,58,.16);color:var(--warn);border:1px solid rgba(201,139,58,.4);white-space:nowrap}
-.badge.ok{background:rgba(47,170,152,.14);color:var(--pos);border-color:rgba(47,170,152,.4)}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{fill:var(--muted);font-size:12px;font-family:inherit}
-svg .lbl{fill:var(--text);font-weight:600;font-size:13px}
-.grid-line{stroke:var(--line);stroke-width:1}
-.zero-line{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3}
-.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--line)}
-.stack div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;min-width:0}
-.srow{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;margin-bottom:12px;font-size:13.5px}
-.srow .nm{font-weight:600}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.scroll{overflow-x:auto}
-table{border-collapse:separate;border-spacing:4px;width:100%;font-size:13.5px}
-th{font-weight:600;color:var(--muted);text-align:center;padding:4px 6px;font-size:12.5px}
-th.l,td.l{text-align:left}
-td.cell{text-align:center;border-radius:8px;padding:10px 6px;min-width:96px}
-td.cell small{display:block;color:var(--muted);font-size:11px}
-td.cell.low{opacity:.5;outline:1.5px dashed var(--muted);outline-offset:-3px}
-td.cell.none{background:var(--line);color:var(--muted)}
-.tbl{border-spacing:0}
-.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}
-.tbl td.r,.tbl th.r{text-align:right;font-variant-numeric:tabular-nums}
-.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin:2px 4px 2px 0}
-.chip.good{background:rgba(47,170,152,.15);color:var(--pos)}
-.chip.bad{background:rgba(217,83,79,.14);color:var(--neg)}
-.chip.mute{background:rgba(147,163,179,.18);color:var(--muted)}
-.chip.warn{background:rgba(201,139,58,.16);color:var(--warn)}
-.gap{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
-.gap .bar{height:10px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
-.gap .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2f6f8f,#7fd1c7);border-radius:6px}
-.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
-.ex{border-left:4px solid var(--c);padding:8px 12px;margin:8px 0;background:rgba(147,163,179,.08);border-radius:0 10px 10px 0;font-size:13.5px}
-.ex .t{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-bottom:2px}
-.score{border-radius:999px;padding:1px 8px;font-weight:700;font-size:12px;color:#fff}
-.stat{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.stat div{background:rgba(147,163,179,.1);border-radius:12px;padding:10px 16px;min-width:130px}
-.stat b{display:block;font-size:22px}
-.stat span{font-size:12px;color:var(--muted)}
-.empty{color:var(--muted);font-size:13.5px;padding:8px 0}
-ul.lim{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
-footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
-.range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}
-.range .lab{font-size:12.5px;opacity:.85;margin-right:2px}
-.seg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:2px}
-.seg button{background:none;border:0;color:#fff;font:inherit;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer;opacity:.85}
-.seg button:hover{opacity:1;background:rgba(255,255,255,.1)}
-.seg button[aria-pressed="true"]{background:#fff;color:#17324d;opacity:1;font-weight:600}
-.range select,.range input{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;color-scheme:dark}
-.range select option{color:#14202b}
-.rnote{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;margin-bottom:18px;font-size:13.5px}
-.rnote b{font-size:14px}
-.rnote .muted{color:var(--muted)}
-.alltime{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;background:rgba(147,163,179,.18);color:var(--muted)}
+html{color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;color:var(--ink);font:400 15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .26 0 0 0 0 .14 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg,var(--thistle) 0 38px,var(--alabaster) 38px 52px);
+  background-color:var(--thistle)}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* top bar, same as the portfolio */
+.bar{position:sticky;top:0;z-index:10;height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 clamp(16px,3vw,40px);background:rgba(14,14,16,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #222226}
+.bar-l{display:flex;align-items:center;gap:16px;min-width:0}
+.back{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #34343C;display:grid;place-items:center;color:var(--ink);text-decoration:none;transition:background .2s,color .2s,transform .3s cubic-bezier(.3,1.7,.5,1)}
+.back:hover,.back:focus-visible{background:var(--ink);color:var(--bg);transform:translateX(-3px)}
+.logo{font-size:22px;font-weight:500;letter-spacing:-.025em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo span{color:var(--dim)}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{color:var(--mute);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+nav a:hover,nav a:focus-visible{background:var(--accent);color:var(--bg)}
+.announce{display:inline-block;margin:0 0 18px;padding:6px 12px;background:var(--bg);color:var(--mute);font:500 12px/1.4 "JetBrains Mono",monospace;letter-spacing:.04em}
+
+main{max-width:1120px;margin:0 auto;padding:44px 24px 80px}
+.hero{background:var(--bg);max-width:760px;margin:0 0 12px;padding:32px 36px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.hero .eyebrow{margin:0 0 12px;font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:clamp(34px,5vw,56px);line-height:.98;font-weight:600;letter-spacing:-.045em;margin:0 0 16px}
+.hero p{color:var(--mute);font-size:16px;margin:0}
+.hero b{color:var(--ink);font-weight:500}
+h2{display:inline-block;background:var(--bg);font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:46px 0 14px;padding:7px 14px;border-radius:999px}
+h3{font-size:15px;font-weight:600;margin:0 0 6px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:12px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+
+/* date range: a dark pill bar under the hero */
+.range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--bg);border-radius:999px;padding:6px;margin:0 0 12px;width:fit-content;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.range .lab{font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding:0 8px 0 10px}
+.range .to{color:var(--dim);font-size:13px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px}
+.seg button{background:none;border:0;color:var(--mute);font:500 14px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.seg button:hover{color:var(--ink);background:#222226}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+select,input[type=date]{background:var(--panel);color:var(--ink);border:1px solid #34343C;border-radius:999px;padding:6px 12px;font:13px Inter,system-ui,sans-serif;color-scheme:dark}
+.rnote{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--bg);border-radius:999px;padding:8px 16px;margin:0 0 12px;font-size:13px;color:var(--mute);max-width:100%}
+.rnote b{color:var(--ink);font-weight:500}
+.rnote .muted{color:var(--dim)}
+.banner{background:var(--warn);color:#0E0E10;border-radius:16px;padding:12px 18px;margin:0 0 12px;font-size:14px}
+
+/* brand tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.tile{padding:22px 22px 20px;min-height:220px;display:flex;flex-direction:column;justify-content:space-between;border-radius:16px;color:#0E0E10;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.tile .rk{font:500 12px "JetBrains Mono",monospace;opacity:.75}
+.tile .nm{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.tile .big{font-size:56px;line-height:1;font-weight:300;letter-spacing:-.04em}
+.tile .cap{font-size:13px;opacity:.85;margin-top:6px;line-height:1.35}
+.tile .row{display:flex;gap:18px;margin-top:12px;font-size:12px;opacity:.85}
+.tile .row b{display:block;font-size:16px;font-weight:500;opacity:1}
+.tile.empty-tile{background:var(--bg)!important;color:var(--mute)!important}
+
+.card{background:var(--bg);padding:18px 22px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.stackc{display:grid;gap:12px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.logo span{display:none}}
+@media(max-width:640px){nav{display:none}.range,.rnote{border-radius:20px}.range .lab{width:100%;padding:4px 10px 0}main{padding-top:28px}}
+.sub,.note{color:var(--dim);font-size:13px;margin:0 0 14px}
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.hdr select{margin-top:-2px}
+.alltime{display:inline-block;border:1px solid #34343C;border-radius:99px;padding:1px 10px;font:12px "JetBrains Mono",monospace;color:var(--mute);margin-left:8px;vertical-align:1px}
+.scroll{overflow-x:auto}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--dim);font-size:11px;font-family:Inter,sans-serif}
+svg .lbl{fill:var(--ink);font-weight:500;font-size:12px}
+.grid-line{stroke:var(--line);stroke-width:1}
+.zero-line{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+
+.stack{display:flex;height:28px;border-radius:999px;overflow:hidden;background:var(--line)}
+.stack div{display:flex;align-items:center;justify-content:center;color:#0E0E10;font-size:12px;font-weight:500;min-width:0}
+.srow{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;margin-bottom:12px;font-size:14px}
+.srow .nm{font-weight:500}
+
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;white-space:nowrap}
+th{font-size:12px;font-weight:500;color:var(--dim);text-align:center;vertical-align:bottom;line-height:1.25}
+th.l,td.l{text-align:left}
+td.cell{text-align:center;border:3px solid var(--bg);padding:10px 6px;min-width:96px;color:var(--ink)}
+td.cell small{display:block;color:rgba(242,242,240,.7);font-size:11px}
+td.cell.low{opacity:.45}
+td.cell.none{background:var(--panel);color:var(--dim)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r,.tbl th.r{text-align:right}
+
+.chip{display:inline-block;border:1px solid #34343C;border-radius:99px;padding:1px 10px;font:12px "JetBrains Mono",monospace;color:var(--mute);margin:2px 6px 2px 0}
+.chip.good{border-color:var(--pos);color:var(--pos)}
+.chip.bad{border-color:var(--neg);color:var(--neg)}
+.chip.mute{color:var(--mute)}
+.chip.warn{background:var(--warn);border-color:var(--warn);color:#0E0E10}
+.gap{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.gap .bar{height:8px;border-radius:999px;background:var(--line);position:relative;overflow:hidden}
+.gap .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:999px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ex{border-left:3px solid var(--c);padding:8px 14px;margin:8px 0;background:var(--panel);border-radius:0 12px 12px 0;font-size:14px}
+.ex .t{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:12px;margin-bottom:2px}
+.score{border-radius:999px;padding:1px 8px;font:500 12px "JetBrains Mono",monospace;color:#0E0E10}
+.stat{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.stat div{background:var(--panel);border-radius:12px;padding:10px 16px;min-width:130px}
+.stat b{display:block;font-size:24px;font-weight:300;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--dim)}
+.empty{color:var(--dim);font-size:13.5px;padding:8px 0}
+ul.lim{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
+code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.foot{margin-top:56px;display:inline-flex;gap:14px;flex-wrap:wrap;background:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;color:var(--mute)}
+.foot a{color:var(--accent);text-decoration:none}
 </style>
 </head>
 <body>
-<div class="hero"><div class="wrap">
-  <button class="toggle" id="themeBtn" type="button">Toggle theme</button>
-  <h1>Nuuly vs BNTO vs Rent the Runway</h1>
-  <p>Review sentiment comparison across fashion rental subscriptions</p>
-  <div class="meta" id="meta"></div>
-  <div class="range" id="range" role="group" aria-label="Date range">
-    <span class="lab">Date range</span>
-    <div class="seg" id="presets"></div>
-    <select id="yearSel" aria-label="Calendar year"></select>
-    <input type="date" id="fromIn" aria-label="From date"> <span class="lab">to</span> <input type="date" id="toIn" aria-label="To date">
-  </div>
-</div></div>
-<main>
-  <div id="banner"></div>
-  <div class="rnote" id="rnote"></div>
-  <div class="grid kpis" id="kpis"></div>
+<header class="bar">
+  <div class="bar-l"><a class="back" href="https://ellaholl.github.io/projects/rental-brands-sentiment-analysis/" aria-label="Back to Ella Holl's portfolio" title="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a><a class="logo" href="#top">rental reviews <span>· Ella Holl</span></a></div>
+  <nav aria-label="Sections"><a href="#overview">Overview</a><a href="#time">Over time</a><a href="#themes">Themes</a><a href="#tests">Tests</a><a href="#sentences">Sentences</a></nav>
+</header>
+<main id="top">
+<p class="announce" id="announce"></p>
 
-  <div class="grid two">
-    <div class="card"><h2>Overall sentiment</h2>
-      <p class="sub">Mean score per review (-1 negative to +1 positive) with 95% bootstrap interval. Hollow dots mean the sample is below the minimum.</p>
-      <div id="sentChart"></div></div>
-    <div class="card"><h2>Positive, neutral, negative mix</h2>
-      <p class="sub">Share of reviews by VADER label. Net sentiment is positive minus negative.</p>
-      <div id="mix"></div>
-      <div class="legend"><span><i style="background:var(--pos)"></i>Positive</span><span><i style="background:var(--neu)"></i>Neutral</span><span><i style="background:var(--neg)"></i>Negative</span></div></div>
-  </div>
+<div class="hero"><p class="eyebrow">Fashion rental · research project</p><h1>Rental reviews, compared</h1><p id="lede"></p></div>
 
-  <div class="card section"><h2>Theme heatmap</h2>
-    <p class="sub">Mean sentence sentiment per theme and brand. Faded cells with a dashed outline have too few mentions to trust.</p>
-    <div class="scroll" id="heat"></div></div>
+<div class="range" id="range" role="group" aria-label="Date range">
+  <span class="lab">Range</span>
+  <div class="seg" id="presets"></div>
+  <select id="yearSel" aria-label="Calendar year"></select>
+  <input type="date" id="fromIn" aria-label="From date"><span class="to">to</span><input type="date" id="toIn" aria-label="To date">
+</div>
+<div id="banner"></div>
+<div class="rnote" id="rnote"></div>
+<div class="tiles" id="kpis"></div>
 
-  <div class="grid two section">
-    <div class="card"><h2>Biggest theme gaps</h2>
-      <p class="sub">Spread between the best and worst brand on each theme (trusted cells only).</p>
-      <div id="gaps"></div></div>
-    <div class="card"><h2>Shared problems</h2>
-      <p class="sub">Themes with negative average sentiment for every brand.</p>
-      <div id="shared"></div>
-      <h2 style="margin-top:18px">Review counts</h2>
-      <p class="sub">By brand and source.</p>
-      <div id="sources"></div></div>
-  </div>
+<h2 id="overview">Overview</h2>
+<div class="grid">
+  <div class="card"><h3>Overall sentiment</h3>
+    <p class="sub">Mean score per review, from −1 (negative) to +1 (positive), with a 95% bootstrap interval. Hollow dots mean the sample is below the minimum.</p>
+    <div id="sentChart"></div></div>
+  <div class="card"><h3>Positive, neutral, negative mix</h3>
+    <p class="sub">Share of reviews by VADER label. Net sentiment is positive minus negative.</p>
+    <div id="mix"></div>
+    <div class="legend"><span><i style="background:var(--pos)"></i>Positive</span><span><i style="background:var(--neu)"></i>Neutral</span><span><i style="background:var(--neg)"></i>Negative</span></div></div>
+</div>
 
-  <div class="card section"><h2>Head-to-head tests<span class="alltime">All reviews</span></h2>
-    <p class="sub">Not affected by the date filter: significance tests need the full samples. Difference in mean sentiment (first minus second brand) with 95% interval, permutation test p-value corrected with Holm, and Cliff's delta effect size.</p>
-    <div class="scroll" id="pairs"></div></div>
+<h2 id="time">Over time</h2>
+<div class="card" style="margin-bottom:12px"><div class="hdr"><div><h3>Sentiment over time</h3>
+    <p class="sub" id="trendSub">Mean sentiment per brand. Hover points for the review count. Faded points rest on fewer than 5 reviews.</p></div>
+    <select id="gran" aria-label="Time step"><option value="auto">Auto step</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></div>
+  <div id="trend"></div></div>
+<div class="grid">
+  <div class="card"><h3>Sentiment by year</h3>
+    <p class="sub">Mean sentiment per brand for each calendar year in the range, with a 95% bootstrap interval. Hollow dots rest on fewer than 10 reviews.</p>
+    <div id="yearly"></div></div>
+  <div class="card"><h3>Review counts</h3>
+    <p class="sub">By brand and source, in the selected range.</p>
+    <div id="sources"></div></div>
+</div>
 
-  <div class="card section"><div class="hdr"><div><h2>Sentiment over time</h2>
-      <p class="sub" id="trendSub">Mean sentiment per brand. Hover points for the review count. Faded points rest on fewer than 5 reviews.</p></div>
-      <select id="gran" aria-label="Time step"><option value="auto">Auto step</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></div>
-    <div id="trend"></div></div>
+<h2 id="themes">Themes</h2>
+<div class="card scroll" style="margin-bottom:12px"><h3>Theme heatmap</h3>
+  <p class="sub">Mean sentence sentiment per theme and brand. Faded cells have too few mentions to trust.</p>
+  <div id="heat"></div></div>
+<div class="grid">
+  <div class="card"><h3>Biggest theme gaps</h3>
+    <p class="sub">Spread between the best and worst brand on each theme (trusted cells only).</p>
+    <div id="gaps"></div></div>
+  <div class="card"><h3>Shared problems</h3>
+    <p class="sub">Themes with negative average sentiment for every brand.</p>
+    <div id="shared"></div></div>
+</div>
 
-  <div class="grid two section">
-    <div class="card"><h2>Sentiment by year</h2>
-      <p class="sub">Mean sentiment per brand for each calendar year in the range, with 95% bootstrap interval. Hollow dots rest on fewer than 10 reviews.</p>
-      <div id="yearly"></div></div>
-    <div class="card"><h2>Model validation<span class="alltime">All reviews</span></h2>
-      <p class="sub">How well the sentiment model agrees with your hand labels and with star ratings.</p>
-      <div id="validation"></div></div>
-  </div>
-
-  <div class="card section"><h2>Sentence explorer</h2>
-    <p class="sub">Example theme sentences, truncated. Use this to find where the keyword tagging or VADER gets it wrong.</p>
-    <div class="ctrl">
-      <select id="fBrand"></select><select id="fTheme"></select>
-      <select id="fSort"><option value="neg">Most negative first</option><option value="pos">Most positive first</option></select>
-    </div>
-    <div id="examples"></div></div>
-
-  <div class="card section"><h2>Limitations</h2>
+<h2 id="tests">Tests</h2>
+<div class="card scroll" style="margin-bottom:12px"><h3>Head-to-head tests<span class="alltime">all reviews</span></h3>
+  <p class="sub">Not affected by the date range: significance tests need the full samples. Difference in mean sentiment (first minus second brand) with a 95% interval, a permutation-test p-value corrected with Holm, and Cliff's delta effect size.</p>
+  <div id="pairs"></div></div>
+<div class="grid">
+  <div class="card"><h3>Model validation<span class="alltime">all reviews</span></h3>
+    <p class="sub">How well the sentiment model agrees with hand labels and with star ratings.</p>
+    <div id="validation"></div></div>
+  <div class="card"><h3>Limitations</h3>
     <ul class="lim">
       <li>Keyword tagging misses indirect wording, and a word can match an unrelated sentence.</li>
       <li>VADER can misread sarcasm and mixed sentiment.</li>
       <li>Public reviews are not a random sample of customers, and each source attracts different people.</li>
       <li>Brands below the minimum sample size get no verdict, so their results are less certain.</li>
     </ul></div>
-  <footer id="foot"></footer>
+</div>
+
+<h2 id="sentences">Sentences</h2>
+<div class="card"><h3>Sentence explorer</h3>
+  <p class="sub">Example theme sentences, truncated. Use this to find where the keyword tagging or VADER gets it wrong.</p>
+  <div class="ctrl">
+    <select id="fBrand"></select><select id="fTheme"></select>
+    <select id="fSort"><option value="neg">Most negative first</option><option value="pos">Most positive first</option></select>
+  </div>
+  <div id="examples"></div></div>
+
+<p class="foot" id="foot"></p>
 </main>
 
 <script>
 const D = __DATA__;
-const PALETTE = ["#3a86b4","#e07a5f","#59c3b0","#c9a227","#9a6fb0"];
-const BRAND_COLOR = {};
-D.brands.forEach((b,i)=>BRAND_COLOR[b.brand]=PALETTE[i%PALETTE.length]);
+// Each brand's own colour: tile = brand colour, line = a version that reads on the dark panels.
+const BRAND_STYLE = {
+  "Nuuly":           {tile:"#C84239", ink:"#F9FAF4", line:"#E8776E"},
+  "BNTO":            {tile:"#EEBE77", ink:"#0E0E10", line:"#EEBE77"},
+  "Rent the Runway": {tile:"#2B4B46", ink:"#F5EFE7", line:"#7DB3A8"},
+};
+const FALLBACK = ["#6698CC","#F2D88F","#B4B534","#E36888"];
+const BRAND_COLOR = {}, TILE = {};
+D.brands.forEach((b,i)=>{ const st=BRAND_STYLE[b.brand]||{tile:FALLBACK[i%4],ink:"#0E0E10",line:FALLBACK[i%4]}; BRAND_COLOR[b.brand]=st.line; TILE[b.brand]=st; });
 const THEME_LABEL = t => t.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = (v,d=2) => v==null?"–":Number(v).toFixed(d);
 const sgn = (v,d=2) => v==null?"–":(v>=0?"+":"")+Number(v).toFixed(d);
 const okBrand = b => b.status==="ok";
-const scoreColor = v => v>=0 ? `rgba(47,170,152,${Math.min(1,v*1.5)*0.85+0.08})` : `rgba(217,83,79,${Math.min(1,-v*1.5)*0.85+0.08})`;
+const scoreColor = v => v>=0 ? `rgba(102,152,204,${Math.min(1,v*1.5)*0.8+0.1})` : `rgba(227,104,136,${Math.min(1,-v*1.5)*0.8+0.1})`;
 
 // ----- header
 (function(){
-  const m=D.meta, p=[];
-  p.push(`${m.n_reviews} reviews`);
-  p.push(`Model: ${m.model.toUpperCase()}`);
-  if(m.date_range) p.push(`${m.date_range[0]} to ${m.date_range[1]}`);
-  p.push(`Min ${m.min_n} reviews per brand`);
-  p.push(`Generated ${m.generated}`);
-  $("meta").innerHTML = p.map(x=>`<span class="pill">${esc(x)}</span>`).join("");
+  const m=D.meta;
+  $("announce").textContent = `${D.brands.map(b=>b.brand).join(" · ")} · ${m.n_reviews} reviews · updated weekly · last refresh ${m.generated}`;
   if(m.synthetic) $("banner").innerHTML = `<div class="banner"><b>Synthetic data.</b> These results come from example rows written to test the code, not real reviews.</div>`;
-  $("foot").textContent = `Built with Python, pandas and VADER. Generated ${m.generated}.`;
+  $("foot").innerHTML = `<span>Built with Python, pandas and VADER</span><span>Model: ${esc(m.model.toUpperCase())}</span><span>Min ${m.min_n} reviews per brand</span><a href="https://github.com/ellaholl/rental-brand-comparison">Source on GitHub</a>`;
 })();
 
 // ===== date range state
@@ -274,6 +307,13 @@ function themeMatrix(rows){
 }
 
 // ===== renderers
+function renderLede(rows, bs){
+  const ok=bs.filter(b=>b.reviews).sort((a,b)=>b.mean_sentiment-a.mean_sentiment);
+  const when = RANGE.id==="all" ? "since " + new Date(FIRST+"T00:00:00Z").getUTCFullYear() : RANGE.label.toLowerCase().replace(/^year /,"in ");
+  if(ok.length<2){ $("lede").innerHTML=`App Store reviews of three clothing rental subscriptions, scored for sentiment. <b>${rows.length}</b> reviews ${esc(when)}.`; return; }
+  const hi=ok[0], lo=ok[ok.length-1];
+  $("lede").innerHTML = `Across <b>${rows.length}</b> App Store reviews ${esc(when)}, <b>${esc(hi.brand)}</b> customers are the most positive (${sgn(hi.mean_sentiment)} on a −1 to +1 scale) and <b>${esc(lo.brand)}</b> customers the least (${sgn(lo.mean_sentiment)}).`;
+}
 function renderNote(rows){
   const days = RANGE.from && RANGE.to ? Math.round((new Date(RANGE.to)-new Date(RANGE.from))/864e5)+1 : null;
   const span = RANGE.id==="all" ? `${fmtDate(FIRST)} to ${fmtDate(LAST)}` : `${fmtDate(RANGE.from||FIRST)} to ${fmtDate(RANGE.to||LAST)}`;
@@ -286,19 +326,15 @@ function renderNote(rows){
 }
 
 function renderKpis(bs){
-  $("kpis").innerHTML = bs.map(b=>{
-    if(!b.reviews) return `<div class="card kpi" style="--c:${BRAND_COLOR[b.brand]}"><div class="name">${esc(b.brand)}<span class="badge">n = 0</span></div><div class="empty" style="margin-top:12px">No reviews in this range.</div></div>`;
-    const ok=b.status==="ok";
-    return `<div class="card kpi" style="--c:${BRAND_COLOR[b.brand]}">
-    <div class="name">${esc(b.brand)}<span class="badge ${ok?"ok":""}">${ok?`n = ${b.reviews}`:`n = ${b.reviews}, too few`}</span></div>
-    <div class="big" style="color:${b.mean_sentiment>=0?"var(--pos)":"var(--neg)"}">${sgn(b.mean_sentiment)}</div>
-    <div class="ci">mean sentiment${b.ci_low==null?"":`, 95% CI [${num(b.ci_low)}, ${num(b.ci_high)}]`}</div>
-    <div class="row">
-      <div><b>${sgn(b.net_sentiment,0)}</b>net sentiment</div>
-      <div><b>${b.avg_rating==null?"–":num(b.avg_rating,1)+" ★"}</b>avg stars${b.rated_reviews?` (${b.rated_reviews})`:""}</div>
-      <div><b>${b.spearman_vs_rating==null?"–":sgn(b.spearman_vs_rating)}</b>vs stars (ρ)</div>
-    </div></div>`;
-  }).join("");
+  const ranked=bs.filter(b=>b.reviews).sort((a,b)=>b.mean_sentiment-a.mean_sentiment), empty=bs.filter(b=>!b.reviews);
+  $("kpis").innerHTML = ranked.map((b,i)=>{
+    const st=TILE[b.brand], ok=b.status==="ok";
+    return `<div class="tile" style="background:${st.tile};color:${st.ink}">
+      <div><div class="rk">#${i+1} · n = ${b.reviews}${ok?"":" · too few to trust"}</div><div class="nm">${esc(b.brand)}</div></div>
+      <div><div class="big">${sgn(b.mean_sentiment)}</div>
+        <div class="cap">mean sentiment${b.ci_low==null?"":`, 95% CI ${num(b.ci_low)} to ${num(b.ci_high)}`}</div>
+        <div class="row"><div><b>${sgn(b.net_sentiment,0)}</b>net</div><div><b>${b.avg_rating==null?"–":num(b.avg_rating,1)+" ★"}</b>avg stars</div><div><b>${b.spearman_vs_rating==null?"–":sgn(b.spearman_vs_rating)}</b>vs stars (ρ)</div></div></div></div>`;
+  }).join("") + empty.map(b=>`<div class="tile empty-tile"><div><div class="rk">n = 0</div><div class="nm">${esc(b.brand)}</div></div><div class="cap">No reviews in this range.</div></div>`).join("");
 }
 
 function renderSentChart(bs){
@@ -326,7 +362,7 @@ function renderSentChart(bs){
 function renderMix(bs){
   const rows=bs.filter(b=>b.reviews);
   $("mix").innerHTML = rows.length ? rows.map(b=>{
-    const seg=(v,c)=>`<div style="width:${v}%;background:${c}" title="${num(v,1)}%">${v>=9?Math.round(v)+"%":""}</div>`;
+    const seg=(v,c)=>`<div style="width:${v}%;background:${c};${c==="var(--neu)"?"color:var(--ink)":""}" title="${num(v,1)}%">${v>=9?Math.round(v)+"%":""}</div>`;
     return `<div class="srow"><div class="nm">${esc(b.brand)}<div style="color:var(--muted);font-weight:400;font-size:12px">net ${sgn(b.net_sentiment,0)}</div></div>
       <div class="stack">${seg(b.pct_positive,"var(--pos)")}${seg(b.pct_neutral,"var(--neu)")}${seg(b.pct_negative,"var(--neg)")}</div></div>`;
   }).join("") : `<div class="empty">No reviews in this range.</div>`;
@@ -364,7 +400,7 @@ function renderGapsShared(matrix, rows){
   const shared=Object.entries(by).filter(([,v])=>v.length>1 && v.every(r=>r.mean_sentiment<0)).map(([t])=>t).sort();
   $("shared").innerHTML = shared.length ? shared.map(t=>`<span class="chip bad">${THEME_LABEL(t)}</span>`).join("")
     : `<div class="empty">No theme is negative for every brand in this range.</div>`;
-  const src=[...new Set(R.map(r=>r.source))], SC=["#2f6f8f","#7fd1c7","#c9a227","#9a6fb0","#e07a5f"];
+  const src=[...new Set(R.map(r=>r.source))], SC=["#DEC2D8","#6698CC","#F2D88F","#B4B534","#E36888"];
   const tot=b=>rows.filter(r=>r.brand===b).length, max=Math.max(...BRANDS.map(tot),1);
   $("sources").innerHTML = BRANDS.map(b=>{
     const t=tot(b), parts=src.map(s=>[s,rows.filter(r=>r.brand===b&&r.source===s).length]).filter(p=>p[1]);
@@ -433,7 +469,7 @@ function renderTrend(rows){
 function renderYearly(rows){
   const years=[...new Set(rows.filter(r=>r.date).map(r=>r.date.slice(0,4)))].sort();
   if(!years.length){ $("yearly").innerHTML=`<div class="empty">No dated reviews in this range.</div>`; return; }
-  const W=460, left=56, right=20, top=26, bandH=BRANDS.length*20+18, H=top+years.length*bandH+6;
+  const W=460, left=56, right=78, top=26, bandH=BRANDS.length*20+18, H=top+years.length*bandH+6;
   const x=v=>left+(v+1)/2*(W-left-right);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean sentiment by year and brand">`;
   [-1,-.5,0,.5,1].forEach(v=>{
@@ -477,7 +513,7 @@ function renderExplorer(){
 // ----- wire up the range controls
 function render(){
   const rows=R.filter(r=>inRange(r.date)), bs=brandSummary(rows), matrix=themeMatrix(A.filter(r=>inRange(r.date)));
-  renderNote(rows); renderKpis(bs); renderSentChart(bs); renderMix(bs);
+  renderNote(rows); renderLede(rows, bs); renderKpis(bs); renderSentChart(bs); renderMix(bs);
   renderHeat(matrix); renderGapsShared(matrix, rows); renderTrend(rows); renderYearly(rows); renderExplorer();
   [...$("presets").children].forEach(btn=>btn.setAttribute("aria-pressed", String(btn.dataset.id===RANGE.id)));
   $("yearSel").value = RANGE.id.startsWith("y") && RANGE.id!=="1y" ? RANGE.id.slice(1) : "";
@@ -536,7 +572,7 @@ $("gran").addEventListener("change", ()=>renderTrend(R.filter(r=>inRange(r.date)
     if(v.confusion){
       const c=v.confusion, mx=Math.max(...c.matrix.flat(),1);
       parts.push(`<table><thead><tr><th class="l">Hand label ↓ / model →</th>${c.cols.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${
-        c.rows.map((r,i)=>`<tr><th class="l" style="color:var(--text)">${esc(r)}</th>${c.matrix[i].map((n,j)=>`<td class="cell" style="background:rgba(47,111,143,${0.08+0.7*n/mx});${c.rows[i]===c.cols[j]?"font-weight:700":""}">${n}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+        c.rows.map((r,i)=>`<tr><th class="l" style="color:var(--text)">${esc(r)}</th>${c.matrix[i].map((n,j)=>`<td class="cell" style="background:rgba(222,194,216,${0.08+0.6*n/mx});${c.rows[i]===c.cols[j]?"font-weight:700":""}">${n}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
     }
   } else parts.push(`<div class="empty">No hand labels found. Fill in the <code>label</code> column (positive, neutral, negative) for 30 to 100 reviews to measure agreement.</div>`);
   if(v.spearman_vs_rating_overall!=null) parts.push(`<div class="stat" style="margin-top:14px"><div><b>${sgn(v.spearman_vs_rating_overall)}</b><span>Spearman ρ vs star ratings</span></div></div>`);
@@ -544,10 +580,7 @@ $("gran").addEventListener("change", ()=>renderTrend(R.filter(r=>inRange(r.date)
   el.innerHTML=parts.join("");
 })();
 
-$("themeBtn").addEventListener("click",()=>{
-  const r=document.documentElement, dark=getComputedStyle(r).getPropertyValue("--bg").trim()==="#0e1620";
-  r.setAttribute("data-theme",dark?"light":"dark");
-});
+
 </script>
 </body>
 </html>

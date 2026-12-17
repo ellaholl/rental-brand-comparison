@@ -9,8 +9,9 @@ Input columns (same as collect_reviews.py output):
 
 All statistics come from analyze.py (one source of truth for themes, tests and
 thresholds). This script packages them, plus trend, validation and example
-sentences, into results.json and a single self-contained dashboard.html that
-works offline (no external scripts or fonts).
+sentences, into results.json and a single self-contained dashboard.html (no external scripts).
+It is styled to match the project pages on ellaholl.github.io and loads Inter and
+JetBrains Mono from Google Fonts, falling back to system fonts offline.
 """
 import argparse
 import datetime
