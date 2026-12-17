@@ -52,6 +52,24 @@ with the Holm method, and the Cliff's delta effect size.
 
 To add reviews by hand, append rows to `data/reviews.csv` with the same columns and push; the next run includes them.
 
+### Sources and Google Play
+Every review today comes from the Apple App Store, and the dashboard says so. It also has a **Source** filter that
+lists every source in the data, so new sources show up there automatically.
+
+Google Play has no official way to read another company's reviews: its Reply to Reviews API only returns reviews of
+apps you publish yourself, and the tools that pull other apps' reviews scrape the store. So Google Play is a
+by-hand source:
+
+1. Copy reviews from each app's Google Play page into a CSV with columns such as `date`, `rating` and `text`
+   (no reviewer names).
+2. Convert it to the project format, once per brand:
+   `python collect_reviews.py csv --input play_nuuly.csv --brand Nuuly --source google-play --text-col text --rating-col rating --date-col date --out data/play_nuuly.csv`
+3. Add it to the dataset and push:
+   `python collect_reviews.py merge data/reviews.csv data/play_nuuly.csv --out data/reviews.csv`
+
+The next weekly run rebuilds the dashboard with a Google Play option in the Source filter. Reddit appears the same way
+once its API secrets are set.
+
 ## Collecting data responsibly
 - Use reviews that are public and that you may use. Check each site's terms first. Many forbid scraping.
 - Prefer manual collection, official exports or documented APIs, and cite each source.

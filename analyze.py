@@ -337,7 +337,9 @@ def run_analysis(raw, model="vader", min_n=MIN_N_DEFAULT, permutations=5000):
     }
 
 
-def save_outputs(res, out):
+def save_outputs(res, out, charts_png=True):
+    """Write the result tables as CSV. charts_png=False skips the matplotlib PNGs
+    (the dashboard draws the same charts itself, interactively)."""
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     res["df"].to_csv(out / "reviews_scored.csv", index=False)
     res["asp"].to_csv(out / "aspect_sentences.csv", index=False)
@@ -345,6 +347,8 @@ def save_outputs(res, out):
     res["bsum"].to_csv(out / "brand_summary.csv", index=False)
     res["tb"].to_csv(out / "theme_by_brand.csv", index=False)
     res["h2h"].to_csv(out / "head_to_head.csv", index=False)
+    if not charts_png:
+        return
     try:
         charts(res["bsum"], res["tb"], res["df"], out)
     except ImportError:
