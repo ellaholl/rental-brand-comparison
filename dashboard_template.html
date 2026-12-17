@@ -90,6 +90,20 @@ select{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 .empty{color:var(--muted);font-size:13.5px;padding:8px 0}
 ul.lim{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
 footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
+.range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}
+.range .lab{font-size:12.5px;opacity:.85;margin-right:2px}
+.seg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:2px}
+.seg button{background:none;border:0;color:#fff;font:inherit;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer;opacity:.85}
+.seg button:hover{opacity:1;background:rgba(255,255,255,.1)}
+.seg button[aria-pressed="true"]{background:#fff;color:#17324d;opacity:1;font-weight:600}
+.range select,.range input{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;color-scheme:dark}
+.range select option{color:#14202b}
+.rnote{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;margin-bottom:18px;font-size:13.5px}
+.rnote b{font-size:14px}
+.rnote .muted{color:var(--muted)}
+.alltime{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;background:rgba(147,163,179,.18);color:var(--muted)}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hdr select{margin-top:-2px}
 </style>
 </head>
 <body>
@@ -98,9 +112,16 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
   <h1>Nuuly vs BNTO vs Rent the Runway</h1>
   <p>Review sentiment comparison across fashion rental subscriptions</p>
   <div class="meta" id="meta"></div>
+  <div class="range" id="range" role="group" aria-label="Date range">
+    <span class="lab">Date range</span>
+    <div class="seg" id="presets"></div>
+    <select id="yearSel" aria-label="Calendar year"></select>
+    <input type="date" id="fromIn" aria-label="From date"> <span class="lab">to</span> <input type="date" id="toIn" aria-label="To date">
+  </div>
 </div></div>
 <main>
   <div id="banner"></div>
+  <div class="rnote" id="rnote"></div>
   <div class="grid kpis" id="kpis"></div>
 
   <div class="grid two">
@@ -129,15 +150,20 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
       <div id="sources"></div></div>
   </div>
 
-  <div class="card section"><h2>Head-to-head tests</h2>
-    <p class="sub">Difference in mean sentiment (first minus second brand) with 95% interval, permutation test p-value corrected with Holm, and Cliff's delta effect size.</p>
+  <div class="card section"><h2>Head-to-head tests<span class="alltime">All reviews</span></h2>
+    <p class="sub">Not affected by the date filter: significance tests need the full samples. Difference in mean sentiment (first minus second brand) with 95% interval, permutation test p-value corrected with Holm, and Cliff's delta effect size.</p>
     <div class="scroll" id="pairs"></div></div>
 
+  <div class="card section"><div class="hdr"><div><h2>Sentiment over time</h2>
+      <p class="sub" id="trendSub">Mean sentiment per brand. Hover points for the review count. Faded points rest on fewer than 5 reviews.</p></div>
+      <select id="gran" aria-label="Time step"><option value="auto">Auto step</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></div>
+    <div id="trend"></div></div>
+
   <div class="grid two section">
-    <div class="card"><h2>Sentiment over time</h2>
-      <p class="sub">Monthly mean sentiment per brand. Hover points for the review count.</p>
-      <div id="trend"></div></div>
-    <div class="card"><h2>Model validation</h2>
+    <div class="card"><h2>Sentiment by year</h2>
+      <p class="sub">Mean sentiment per brand for each calendar year in the range, with 95% bootstrap interval. Hollow dots rest on fewer than 10 reviews.</p>
+      <div id="yearly"></div></div>
+    <div class="card"><h2>Model validation<span class="alltime">All reviews</span></h2>
       <p class="sub">How well the sentiment model agrees with your hand labels and with star ratings.</p>
       <div id="validation"></div></div>
   </div>
@@ -186,22 +212,99 @@ const scoreColor = v => v>=0 ? `rgba(47,170,152,${Math.min(1,v*1.5)*0.85+0.08})`
   $("foot").textContent = `Built with Python, pandas and VADER. Generated ${m.generated}.`;
 })();
 
-// ----- KPI cards
-$("kpis").innerHTML = D.brands.map(b=>`
-  <div class="card kpi" style="--c:${BRAND_COLOR[b.brand]}">
-    <div class="name">${esc(b.brand)}<span class="badge ${okBrand(b)?"ok":""}">${okBrand(b)?`n = ${b.reviews}`:`n = ${b.reviews}, too few`}</span></div>
+// ===== date range state
+const BRANDS = D.brands.map(b=>b.brand);
+const MIN_N = D.meta.min_n, MIN_THEME_N = D.meta.min_theme_n || 5;
+const R = (D.reviews||[]).map(r=>({brand:r[0], date:r[1], score:r[2], rating:r[3], source:r[4]}));
+const A = (D.aspects||[]).map(r=>({brand:r[0], theme:r[1], date:r[2], score:r[3]}));
+const ANCHOR = D.meta.generated;                       // "today" for relative ranges = the day the data was refreshed
+const DATED = R.filter(r=>r.date).map(r=>r.date).sort();
+const FIRST = DATED[0] || ANCHOR, LAST = DATED[DATED.length-1] || ANCHOR;
+const iso = d => d.toISOString().slice(0,10);
+const shift = (isoDate, days=0, months=0) => { const d=new Date(isoDate+"T00:00:00Z"); d.setUTCMonth(d.getUTCMonth()-months); d.setUTCDate(d.getUTCDate()-days); return iso(d); };
+const PRESETS = [
+  {id:"all",  label:"All time",  from:null, to:null},
+  {id:"1y",   label:"Past year", from:shift(ANCHOR,0,12), to:ANCHOR},
+  {id:"6m",   label:"Past 6 months", from:shift(ANCHOR,0,6), to:ANCHOR},
+  {id:"1m",   label:"Past month", from:shift(ANCHOR,0,1), to:ANCHOR},
+  {id:"1w",   label:"Past week", from:shift(ANCHOR,6), to:ANCHOR},
+];
+let RANGE = {from:null, to:null, label:"All time", id:"all"};
+const inRange = d => d!=null ? (!RANGE.from || d>=RANGE.from) && (!RANGE.to || d<=RANGE.to) : RANGE.id==="all";
+const fmtDate = s => s ? new Date(s+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}) : "";
+
+// ===== small stats helpers (mirror analyze.py)
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const mean = v => v.reduce((a,b)=>a+b,0)/v.length;
+function bootCI(v, n=1000){
+  if(v.length<2) return [null,null];
+  const r=rng(v.length*7919+13), m=new Float64Array(n);
+  for(let i=0;i<n;i++){ let s=0; for(let j=0;j<v.length;j++) s+=v[(r()*v.length)|0]; m[i]=s/v.length; }
+  m.sort(); return [m[Math.floor(.025*(n-1))], m[Math.ceil(.975*(n-1))]];
+}
+function ranks(v){ const idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]), r=new Array(v.length); let i=0;
+  while(i<idx.length){ let j=i; while(j+1<idx.length && idx[j+1][0]===idx[i][0]) j++; const avg=(i+j)/2+1; for(let k=i;k<=j;k++) r[idx[k][1]]=avg; i=j+1; } return r; }
+function spearman(x,y){ if(x.length<4) return null; const a=ranks(x), b=ranks(y), ma=mean(a), mb=mean(b);
+  let num=0,da=0,db=0; for(let i=0;i<a.length;i++){ num+=(a[i]-ma)*(b[i]-mb); da+=(a[i]-ma)**2; db+=(b[i]-mb)**2; } return da&&db ? num/Math.sqrt(da*db) : null; }
+const label = s => s>=D.meta.pos_threshold ? "positive" : s<=D.meta.neg_threshold ? "negative" : "neutral";
+
+function brandSummary(rows){
+  return BRANDS.map(brand=>{
+    const g=rows.filter(r=>r.brand===brand), sc=g.map(r=>r.score);
+    if(!g.length) return {brand, reviews:0};
+    const [lo,hi]=bootCI(sc), pos=g.filter(r=>label(r.score)==="positive").length/g.length*100, neg=g.filter(r=>label(r.score)==="negative").length/g.length*100;
+    const rated=g.filter(r=>r.rating!=null);
+    return {brand, reviews:g.length, mean_sentiment:mean(sc), ci_low:lo, ci_high:hi,
+      pct_positive:pos, pct_neutral:100-pos-neg, pct_negative:neg, net_sentiment:pos-neg,
+      status: g.length>=MIN_N ? "ok" : "low",
+      avg_rating: rated.length>3 ? mean(rated.map(r=>r.rating)) : null, rated_reviews: rated.length,
+      spearman_vs_rating: rated.length>3 ? spearman(rated.map(r=>r.score), rated.map(r=>r.rating)) : null};
+  });
+}
+function themeMatrix(rows){
+  const out=[];
+  BRANDS.forEach(brand=>D.themes.forEach(theme=>{
+    const sc=rows.filter(r=>r.brand===brand && r.theme===theme).map(r=>r.score);
+    if(!sc.length) return;
+    const [lo,hi]=bootCI(sc);
+    out.push({brand, theme, mentions:sc.length, mean_sentiment:mean(sc), ci_low:lo, ci_high:hi,
+      pct_negative: sc.filter(v=>v<=D.meta.neg_threshold).length/sc.length*100, low_n: sc.length<MIN_THEME_N});
+  }));
+  return out;
+}
+
+// ===== renderers
+function renderNote(rows){
+  const days = RANGE.from && RANGE.to ? Math.round((new Date(RANGE.to)-new Date(RANGE.from))/864e5)+1 : null;
+  const span = RANGE.id==="all" ? `${fmtDate(FIRST)} to ${fmtDate(LAST)}` : `${fmtDate(RANGE.from||FIRST)} to ${fmtDate(RANGE.to||LAST)}`;
+  const per = BRANDS.map(b=>`${esc(b)} ${rows.filter(r=>r.brand===b).length}`).join(" · ");
+  const few = BRANDS.filter(b=>rows.filter(r=>r.brand===b).length<MIN_N);
+  $("rnote").innerHTML = `<b>${esc(RANGE.label)}</b><span class="muted">${span}${days?` (${days} days)`:""}</span>
+    <span><b>${rows.length}</b> reviews</span><span class="muted">${per}</span>
+    ${RANGE.id!=="all"&&RANGE.id!=="custom"&&!RANGE.id.startsWith("y")?`<span class="muted">Relative to the last refresh, ${fmtDate(ANCHOR)}</span>`:""}
+    ${few.length&&rows.length?`<span class="chip warn">Below ${MIN_N} reviews: ${few.map(esc).join(", ")}</span>`:""}`;
+}
+
+function renderKpis(bs){
+  $("kpis").innerHTML = bs.map(b=>{
+    if(!b.reviews) return `<div class="card kpi" style="--c:${BRAND_COLOR[b.brand]}"><div class="name">${esc(b.brand)}<span class="badge">n = 0</span></div><div class="empty" style="margin-top:12px">No reviews in this range.</div></div>`;
+    const ok=b.status==="ok";
+    return `<div class="card kpi" style="--c:${BRAND_COLOR[b.brand]}">
+    <div class="name">${esc(b.brand)}<span class="badge ${ok?"ok":""}">${ok?`n = ${b.reviews}`:`n = ${b.reviews}, too few`}</span></div>
     <div class="big" style="color:${b.mean_sentiment>=0?"var(--pos)":"var(--neg)"}">${sgn(b.mean_sentiment)}</div>
-    <div class="ci">mean sentiment, 95% CI [${num(b.ci_low)}, ${num(b.ci_high)}]</div>
+    <div class="ci">mean sentiment${b.ci_low==null?"":`, 95% CI [${num(b.ci_low)}, ${num(b.ci_high)}]`}</div>
     <div class="row">
       <div><b>${sgn(b.net_sentiment,0)}</b>net sentiment</div>
       <div><b>${b.avg_rating==null?"–":num(b.avg_rating,1)+" ★"}</b>avg stars${b.rated_reviews?` (${b.rated_reviews})`:""}</div>
       <div><b>${b.spearman_vs_rating==null?"–":sgn(b.spearman_vs_rating)}</b>vs stars (ρ)</div>
-    </div>
-  </div>`).join("");
+    </div></div>`;
+  }).join("");
+}
 
-// ----- sentiment dot-and-whisker
-(function(){
-  const rows=D.brands, W=460, rowH=58, top=26, left=108, right=30, H=top+rows.length*rowH+8;
+function renderSentChart(bs){
+  const rows=bs.filter(b=>b.reviews);
+  if(!rows.length){ $("sentChart").innerHTML=`<div class="empty">No reviews in this range.</div>`; return; }
+  const W=460, rowH=58, top=26, left=108, right=30, H=top+rows.length*rowH+8;
   const x=v=>left+(v+1)/2*(W-left-right);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean sentiment by brand">`;
   [-1,-.5,0,.5,1].forEach(v=>{
@@ -209,46 +312,45 @@ $("kpis").innerHTML = D.brands.map(b=>`
     s+=`<text x="${x(v)}" y="${top-12}" text-anchor="middle">${v>0?"+":""}${v}</text>`;
   });
   rows.forEach((b,i)=>{
-    const y=top+i*rowH+rowH/2, c=BRAND_COLOR[b.brand], solid=okBrand(b);
+    const y=top+i*rowH+rowH/2, c=BRAND_COLOR[b.brand], solid=b.status==="ok";
     s+=`<text class="lbl" x="${left-14}" y="${y-2}" text-anchor="end">${esc(b.brand)}</text>`;
     s+=`<text x="${left-14}" y="${y+14}" text-anchor="end">n = ${b.reviews}</text>`;
-    s+=`<g><title>${esc(b.brand)}: ${num(b.mean_sentiment)} [${num(b.ci_low)}, ${num(b.ci_high)}]</title>`;
+    s+=`<g><title>${esc(b.brand)}: ${num(b.mean_sentiment)}${b.ci_low==null?"":` [${num(b.ci_low)}, ${num(b.ci_high)}]`}</title>`;
     if(b.ci_low!=null) s+=`<line x1="${x(b.ci_low)}" x2="${x(b.ci_high)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="4" stroke-linecap="round" ${solid?"":'stroke-dasharray="2 7"'}/>`;
     s+=`<circle cx="${x(b.mean_sentiment)}" cy="${y}" r="9" fill="${solid?c:"var(--card)"}" stroke="${c}" stroke-width="3"/>`;
     s+=`<text x="${x(b.mean_sentiment)}" y="${y-16}" text-anchor="middle" class="lbl">${sgn(b.mean_sentiment)}</text></g>`;
   });
   $("sentChart").innerHTML=s+"</svg>";
-})();
+}
 
-// ----- mix bars
-$("mix").innerHTML = D.brands.map(b=>{
-  const seg=(v,c)=>`<div style="width:${v}%;background:${c}" title="${num(v,1)}%">${v>=9?Math.round(v)+"%":""}</div>`;
-  return `<div class="srow"><div class="nm">${esc(b.brand)}<div style="color:var(--muted);font-weight:400;font-size:12px">net ${sgn(b.net_sentiment,0)}</div></div>
-    <div class="stack">${seg(b.pct_positive,"var(--pos)")}${seg(b.pct_neutral,"var(--neu)")}${seg(b.pct_negative,"var(--neg)")}</div></div>`;
-}).join("");
+function renderMix(bs){
+  const rows=bs.filter(b=>b.reviews);
+  $("mix").innerHTML = rows.length ? rows.map(b=>{
+    const seg=(v,c)=>`<div style="width:${v}%;background:${c}" title="${num(v,1)}%">${v>=9?Math.round(v)+"%":""}</div>`;
+    return `<div class="srow"><div class="nm">${esc(b.brand)}<div style="color:var(--muted);font-weight:400;font-size:12px">net ${sgn(b.net_sentiment,0)}</div></div>
+      <div class="stack">${seg(b.pct_positive,"var(--pos)")}${seg(b.pct_neutral,"var(--neu)")}${seg(b.pct_negative,"var(--neg)")}</div></div>`;
+  }).join("") : `<div class="empty">No reviews in this range.</div>`;
+}
 
-// ----- heatmap
-(function(){
-  const brands=D.brands.map(b=>b.brand), cell={};
-  D.matrix.forEach(r=>cell[r.brand+"|"+r.theme]=r);
-  let h=`<table><thead><tr><th class="l">Theme</th>${brands.map(b=>`<th><span style="color:${BRAND_COLOR[b]}">●</span> ${esc(b)}</th>`).join("")}</tr></thead><tbody>`;
+function renderHeat(matrix){
+  const cell={}; matrix.forEach(r=>cell[r.brand+"|"+r.theme]=r);
+  let h=`<table><thead><tr><th class="l">Theme</th>${BRANDS.map(b=>`<th><span style="color:${BRAND_COLOR[b]}">●</span> ${esc(b)}</th>`).join("")}</tr></thead><tbody>`;
   D.themes.forEach(t=>{
     h+=`<tr><th class="l" style="color:var(--text)">${THEME_LABEL(t)}</th>`;
-    brands.forEach(b=>{
+    BRANDS.forEach(b=>{
       const r=cell[b+"|"+t];
       if(!r) h+=`<td class="cell none">–<small>no mentions</small></td>`;
-      else h+=`<td class="cell ${r.low_n?"low":""}" style="background:${scoreColor(r.mean_sentiment)}" title="${esc(b)} / ${THEME_LABEL(t)}: ${num(r.mean_sentiment)} [${num(r.ci_low)}, ${num(r.ci_high)}], ${num(r.pct_negative,0)}% negative">
+      else h+=`<td class="cell ${r.low_n?"low":""}" style="background:${scoreColor(r.mean_sentiment)}" title="${esc(b)} / ${THEME_LABEL(t)}: ${num(r.mean_sentiment)}${r.ci_low==null?"":` [${num(r.ci_low)}, ${num(r.ci_high)}]`}, ${num(r.pct_negative,0)}% negative">
         <b>${sgn(r.mean_sentiment)}</b><small>${r.mentions} mention${r.mentions===1?"":"s"}</small></td>`;
     });
     h+="</tr>";
   });
   $("heat").innerHTML=h+"</tbody></table>";
-})();
+}
 
-// ----- gaps + shared
-(function(){
+function renderGapsShared(matrix, rows){
   const by={};
-  D.matrix.filter(r=>!r.low_n).forEach(r=>(by[r.theme]=by[r.theme]||[]).push(r));
+  matrix.filter(r=>!r.low_n).forEach(r=>(by[r.theme]=by[r.theme]||[]).push(r));
   const gaps=Object.entries(by).filter(([,v])=>v.length>1).map(([t,v])=>{
     v.sort((a,b)=>b.mean_sentiment-a.mean_sentiment);
     return {t,hi:v[0],lo:v[v.length-1],spread:v[0].mean_sentiment-v[v.length-1].mean_sentiment};
@@ -258,18 +360,149 @@ $("mix").innerHTML = D.brands.map(b=>{
       <div><b>${THEME_LABEL(g.t)}</b></div>
       <div class="bar"><i style="width:${Math.min(100,g.spread/1.2*100)}%"></i></div>
       <div style="text-align:right">${num(g.spread)}<div style="color:var(--muted);font-size:11.5px">${g.spread<0.01?"tie":esc(g.hi.brand)+" leads"}</div></div></div>`).join("")
-    : `<div class="empty">Not enough trusted theme cells to compare brands yet.</div>`;
-  $("shared").innerHTML = D.shared_weak.length
-    ? D.shared_weak.map(t=>`<span class="chip bad">${THEME_LABEL(t)}</span>`).join("")
-    : `<div class="empty">No theme is negative for every brand.</div>`;
-  const brands=D.brands.map(b=>b.brand), src=[...new Set(D.sources.map(s=>s.source))];
-  const SC=["#2f6f8f","#7fd1c7","#c9a227","#9a6fb0","#e07a5f"];
-  const max=Math.max(...brands.map(b=>D.sources.filter(s=>s.brand===b).reduce((a,s)=>a+s.reviews,0)),1);
-  $("sources").innerHTML = brands.map(b=>{
-    const parts=D.sources.filter(s=>s.brand===b), tot=parts.reduce((a,s)=>a+s.reviews,0);
-    return `<div class="srow"><div class="nm">${esc(b)}<div style="color:var(--muted);font-weight:400;font-size:12px">${tot} reviews</div></div>
-      <div class="stack" style="width:${tot/max*100}%;min-width:40px">${parts.map(p=>`<div style="width:${p.reviews/tot*100}%;background:${SC[src.indexOf(p.source)%SC.length]}" title="${esc(p.source)}: ${p.reviews}">${p.reviews/tot>=.15?p.reviews:""}</div>`).join("")}</div></div>`;
+    : `<div class="empty">Not enough trusted theme cells to compare brands in this range.</div>`;
+  const shared=Object.entries(by).filter(([,v])=>v.length>1 && v.every(r=>r.mean_sentiment<0)).map(([t])=>t).sort();
+  $("shared").innerHTML = shared.length ? shared.map(t=>`<span class="chip bad">${THEME_LABEL(t)}</span>`).join("")
+    : `<div class="empty">No theme is negative for every brand in this range.</div>`;
+  const src=[...new Set(R.map(r=>r.source))], SC=["#2f6f8f","#7fd1c7","#c9a227","#9a6fb0","#e07a5f"];
+  const tot=b=>rows.filter(r=>r.brand===b).length, max=Math.max(...BRANDS.map(tot),1);
+  $("sources").innerHTML = BRANDS.map(b=>{
+    const t=tot(b), parts=src.map(s=>[s,rows.filter(r=>r.brand===b&&r.source===s).length]).filter(p=>p[1]);
+    return `<div class="srow"><div class="nm">${esc(b)}<div style="color:var(--muted);font-weight:400;font-size:12px">${t} reviews</div></div>
+      ${t?`<div class="stack" style="width:${t/max*100}%;min-width:40px">${parts.map(([s,n])=>`<div style="width:${n/t*100}%;background:${SC[src.indexOf(s)%SC.length]}" title="${esc(s)}: ${n}">${n/t>=.15?n:""}</div>`).join("")}</div>`:`<div class="empty" style="padding:0">none</div>`}</div>`;
   }).join("") + `<div class="legend">${src.map((s,i)=>`<span><i style="background:${SC[i%SC.length]}"></i>${esc(s)}</span>`).join("")}</div>`;
+}
+
+// ----- time buckets
+function weekStart(isoDate){ const d=new Date(isoDate+"T00:00:00Z"), k=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-k); return iso(d); }
+const BUCKET = {
+  week:   d=>weekStart(d),
+  month:  d=>d.slice(0,7),
+  quarter:d=>`${d.slice(0,4)} Q${Math.floor((+d.slice(5,7)-1)/3)+1}`,
+  year:   d=>d.slice(0,4),
+};
+function nextBucket(step, key){
+  if(step==="week"){ const d=new Date(key+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+7); return iso(d); }
+  if(step==="month"){ let [y,m]=key.split("-").map(Number); m++; if(m>12){m=1;y++;} return `${y}-${String(m).padStart(2,"0")}`; }
+  if(step==="quarter"){ let y=+key.slice(0,4), q=+key.slice(6); q++; if(q>4){q=1;y++;} return `${y} Q${q}`; }
+  return String(+key+1);
+}
+const fmtBucket = (step,k) => step==="week" ? new Date(k+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"2-digit",timeZone:"UTC"})
+  : step==="month" ? new Date(k+"-01T00:00:00Z").toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"}) : k;
+
+function renderTrend(rows){
+  const dated=rows.filter(r=>r.date);
+  if(!dated.length){ $("trend").innerHTML=`<div class="empty">No dated reviews in this range.</div>`; return; }
+  const ds=dated.map(r=>r.date).sort(), spanDays=(new Date(ds[ds.length-1])-new Date(ds[0]))/864e5;
+  let step=$("gran").value;
+  if(step==="auto") step = spanDays<=120 ? "week" : spanDays<=3*366 ? "month" : "quarter";
+  const f=BUCKET[step], first=f(ds[0]), last=f(ds[ds.length-1]), keys=[first];
+  while(keys[keys.length-1]!==last && keys.length<600) keys.push(nextBucket(step, keys[keys.length-1]));
+  $("trendSub").textContent = `${{week:"Weekly",month:"Monthly",quarter:"Quarterly",year:"Yearly"}[step]} mean sentiment per brand. Hover points for the review count. Faded points rest on fewer than 5 reviews.`;
+  const pts={}; dated.forEach(r=>{ const k=r.brand+"|"+f(r.date); (pts[k]=pts[k]||[]).push(r.score); });
+  const series=BRANDS.map(b=>({b, p:keys.map((k,i)=>pts[b+"|"+k]?{i,k,m:mean(pts[b+"|"+k]),n:pts[b+"|"+k].length}:null).filter(Boolean)}));
+  const vals=series.flatMap(s=>s.p.map(p=>p.m));
+  if(keys.length<2){
+    $("trend").innerHTML=`<div class="empty">All reviews in this range fall in one ${step}. Pick a smaller step or a longer range.</div>`; return;
+  }
+  const W=1060,H=300,L=44,Rm=14,T=14,B=52;
+  let lo=Math.max(-1,Math.min(...vals,0)-0.1), hi=Math.min(1,Math.max(...vals,0)+0.1);
+  if(hi-lo<0.3){hi=Math.min(1,hi+0.15);lo=Math.max(-1,lo-0.15);}
+  { const t0=(hi-lo)>1?0.5:0.25; lo=Math.max(-1,Math.floor(lo/t0)*t0); hi=Math.min(1,Math.ceil(hi/t0)*t0); }
+  const x=i=>L+i/(keys.length-1)*(W-L-Rm), y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sentiment over time">`;
+  const tick=(hi-lo)>1?0.5:0.25;
+  for(let v=lo;v<=hi+1e-9;v+=tick){s+=`<line class="grid-line" x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v>0?"+":""}${(Math.round(v*100)/100).toString()}</text>`;}
+  if(lo<0&&hi>0) s+=`<line class="zero-line" x1="${L}" x2="${W-Rm}" y1="${y(0)}" y2="${y(0)}"/>`;
+  // year boundaries make multi-year ranges easy to read
+  if(step!=="year") keys.forEach((k,i)=>{ if(i>0 && (step==="week"?k.slice(0,4)!==keys[i-1].slice(0,4):k.slice(0,4)!==keys[i-1].slice(0,4))) s+=`<line class="grid-line" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}" stroke-dasharray="2 4"/><text x="${x(i)+4}" y="${T+10}">${k.slice(0,4)}</text>`; });
+  const every=Math.ceil(keys.length/14);
+  keys.forEach((k,i)=>{ if(i%every===0||i===keys.length-1&&keys.length<=14) s+=`<text x="${x(i)}" y="${H-B+18}" text-anchor="end" transform="rotate(-35 ${x(i)} ${H-B+18})">${fmtBucket(step,k)}</text>`; });
+  series.forEach(({b,p})=>{
+    if(!p.length) return; const c=BRAND_COLOR[b];
+    // break the line where a bucket has no reviews
+    let seg=[]; const segs=[];
+    p.forEach((q,j)=>{ if(j&&q.i!==p[j-1].i+1){segs.push(seg);seg=[];} seg.push(q); }); segs.push(seg);
+    segs.forEach(sg=>{ if(sg.length>1) s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${sg.map(q=>`${x(q.i)},${y(q.m)}`).join(" ")}"/>`; });
+    p.forEach(q=>s+=`<circle cx="${x(q.i)}" cy="${y(q.m)}" r="${Math.min(7,2.5+Math.sqrt(q.n)/1.5)}" fill="${c}" opacity="${q.n<5?.35:.9}"><title>${esc(b)}, ${fmtBucket(step,q.k)}: ${num(q.m)} (n = ${q.n})</title></circle>`);
+  });
+  s+=`</svg><div class="legend">${BRANDS.map(b=>`<span><i style="background:${BRAND_COLOR[b]}"></i>${esc(b)}</span>`).join("")}<span>Dot size grows with review count</span></div>`;
+  $("trend").innerHTML=s;
+}
+
+function renderYearly(rows){
+  const years=[...new Set(rows.filter(r=>r.date).map(r=>r.date.slice(0,4)))].sort();
+  if(!years.length){ $("yearly").innerHTML=`<div class="empty">No dated reviews in this range.</div>`; return; }
+  const W=460, left=56, right=20, top=26, bandH=BRANDS.length*20+18, H=top+years.length*bandH+6;
+  const x=v=>left+(v+1)/2*(W-left-right);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean sentiment by year and brand">`;
+  [-1,-.5,0,.5,1].forEach(v=>{
+    s+=`<line class="${v===0?"zero-line":"grid-line"}" x1="${x(v)}" x2="${x(v)}" y1="${top-8}" y2="${H-4}"/>`;
+    s+=`<text x="${x(v)}" y="${top-12}" text-anchor="middle">${v>0?"+":""}${v}</text>`;
+  });
+  years.forEach((yr,i)=>{
+    const y0=top+i*bandH;
+    if(i) s+=`<line class="grid-line" x1="4" x2="${W-right}" y1="${y0}" y2="${y0}"/>`;
+    s+=`<text class="lbl" x="6" y="${y0+bandH/2+4}">${yr}</text>`;
+    BRANDS.forEach((b,j)=>{
+      const sc=rows.filter(r=>r.brand===b && r.date && r.date.startsWith(yr)).map(r=>r.score);
+      const y=y0+12+j*20, c=BRAND_COLOR[b];
+      if(!sc.length) return;
+      const m=mean(sc), [lo,hi]=bootCI(sc), solid=sc.length>=10;
+      s+=`<g><title>${esc(b)} ${yr}: ${num(m)}${lo==null?"":` [${num(lo)}, ${num(hi)}]`}, n = ${sc.length}</title>`;
+      if(lo!=null) s+=`<line x1="${x(lo)}" x2="${x(hi)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
+      s+=`<circle cx="${x(m)}" cy="${y}" r="6" fill="${solid?c:"var(--card)"}" stroke="${c}" stroke-width="2.5"/>`;
+      s+=`<text x="${Math.min(W-right,x(hi??m)+8)}" y="${y+4}" style="font-size:11px">${sgn(m)} · n ${sc.length}</text></g>`;
+    });
+  });
+  s+=`</svg><div class="legend">${BRANDS.map(b=>`<span><i style="background:${BRAND_COLOR[b]}"></i>${esc(b)}</span>`).join("")}</div>`;
+  $("yearly").innerHTML=s;
+}
+
+// ----- explorer
+const fb=$("fBrand"), ft=$("fTheme"), fs=$("fSort");
+fb.innerHTML=`<option value="">All brands</option>`+BRANDS.map(b=>`<option>${esc(b)}</option>`).join("");
+ft.innerHTML=`<option value="">All themes</option>`+D.themes.map(t=>`<option value="${t}">${THEME_LABEL(t)}</option>`).join("");
+function renderExplorer(){
+  let rows=D.sentences.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.theme===ft.value)&&(r.date===undefined||inRange(r.date)));
+  rows.sort((a,b)=>fs.value==="neg"?a.score-b.score:b.score-a.score);
+  $("examples").innerHTML = rows.length ? rows.slice(0,20).map(r=>`
+    <div class="ex" style="--c:${BRAND_COLOR[r.brand]||"var(--accent)"}">
+      <div class="t"><span class="score" style="background:${r.score>=0?"var(--pos)":"var(--neg)"}">${sgn(r.score)}</span>
+      <b style="color:var(--text)">${esc(r.brand)}</b> · ${THEME_LABEL(r.theme)}${r.date?` · ${fmtDate(r.date)}`:""}</div>${esc(r.text)}</div>`).join("")
+    : `<div class="empty">No example sentences for this filter and date range.</div>`;
+}
+[fb,ft,fs].forEach(e=>e.addEventListener("change",renderExplorer));
+
+// ----- wire up the range controls
+function render(){
+  const rows=R.filter(r=>inRange(r.date)), bs=brandSummary(rows), matrix=themeMatrix(A.filter(r=>inRange(r.date)));
+  renderNote(rows); renderKpis(bs); renderSentChart(bs); renderMix(bs);
+  renderHeat(matrix); renderGapsShared(matrix, rows); renderTrend(rows); renderYearly(rows); renderExplorer();
+  [...$("presets").children].forEach(btn=>btn.setAttribute("aria-pressed", String(btn.dataset.id===RANGE.id)));
+  $("yearSel").value = RANGE.id.startsWith("y") && RANGE.id!=="1y" ? RANGE.id.slice(1) : "";
+  $("fromIn").value = RANGE.from||""; $("toIn").value = RANGE.to||"";
+}
+function setRange(r){ RANGE=r; try{ history.replaceState(null,"",r.id==="all"?location.pathname:`#range=${r.id==="custom"?`${r.from||""}_${r.to||""}`:r.id}`); }catch(e){} render(); }
+$("presets").innerHTML = PRESETS.map(p=>`<button type="button" data-id="${p.id}">${p.label}</button>`).join("");
+$("presets").addEventListener("click", e=>{ const p=PRESETS.find(p=>p.id===e.target.dataset?.id); if(p) setRange({...p}); });
+const YEARS=[...new Set(DATED.map(d=>d.slice(0,4)))].sort().reverse();
+$("yearSel").innerHTML = `<option value="">Calendar year…</option>`+YEARS.map(y=>`<option value="${y}">${y}</option>`).join("");
+$("yearSel").addEventListener("change", e=>{ const y=e.target.value; if(y) setRange({id:"y"+y, label:`Year ${y}`, from:`${y}-01-01`, to:`${y}-12-31`}); else setRange({...PRESETS[0]}); });
+[$("fromIn"),$("toIn")].forEach(el=>{ el.min=FIRST; el.max=ANCHOR; el.addEventListener("change",()=>{
+  const from=$("fromIn").value||null, to=$("toIn").value||null;
+  if(from&&to&&from>to) return;
+  setRange(from||to ? {id:"custom", label:"Custom range", from, to} : {...PRESETS[0]});
+}); });
+$("gran").addEventListener("change", ()=>renderTrend(R.filter(r=>inRange(r.date))));
+// restore a range from the address, e.g. #range=1m or #range=2025-01-01_2025-06-30
+(function(){
+  const m=location.hash.match(/range=([^&]+)/); if(!m) return render();
+  const v=decodeURIComponent(m[1]), p=PRESETS.find(p=>p.id===v);
+  if(p) return setRange({...p});
+  if(/^y\d{4}$/.test(v)) return setRange({id:v, label:`Year ${v.slice(1)}`, from:`${v.slice(1)}-01-01`, to:`${v.slice(1)}-12-31`});
+  const [from,to]=v.split("_"); if(from||to) return setRange({id:"custom", label:"Custom range", from:from||null, to:to||null});
+  render();
 })();
 
 // ----- pairs table
@@ -293,29 +526,6 @@ $("mix").innerHTML = D.brands.map(b=>{
       <td><span class="chip ${chip(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join("")}</tbody></table>`;
 })();
 
-// ----- trend
-(function(){
-  const months=[...new Set(D.trend.map(t=>t.month))].sort();
-  if(months.length<2){ $("trend").innerHTML=`<div class="empty">Need reviews from at least two months to draw a trend.</div>`; return; }
-  const W=560,H=280,L=44,R=14,T=14,B=48, vals=D.trend.map(t=>t.mean);
-  let lo=Math.max(-1,Math.min(...vals,0)-0.1), hi=Math.min(1,Math.max(...vals,0)+0.1);
-  if(hi-lo<0.3){hi=Math.min(1,hi+0.15);lo=Math.max(-1,lo-0.15);}
-  const x=i=>L+i/(months.length-1)*(W-L-R), y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sentiment over time">`;
-  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+=`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`;}
-  if(lo<0&&hi>0) s+=`<line class="zero-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
-  const step=Math.ceil(months.length/8);
-  months.forEach((m,i)=>{ if(i%step===0) s+=`<text x="${x(i)}" y="${H-B+18}" text-anchor="end" transform="rotate(-35 ${x(i)} ${H-B+18})">${m}</text>`; });
-  D.brands.forEach(b=>{
-    const pts=D.trend.filter(t=>t.brand===b.brand).sort((a,c)=>a.month<c.month?-1:1), c=BRAND_COLOR[b.brand];
-    if(!pts.length) return;
-    s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>`${x(months.indexOf(p.month))},${y(p.mean)}`).join(" ")}"/>`;
-    pts.forEach(p=>s+=`<circle cx="${x(months.indexOf(p.month))}" cy="${y(p.mean)}" r="${Math.min(7,2.5+Math.sqrt(p.n))}" fill="${c}" opacity=".85"><title>${esc(b.brand)} ${p.month}: ${num(p.mean)} (n = ${p.n})</title></circle>`);
-  });
-  s+=`</svg><div class="legend">${D.brands.map(b=>`<span><i style="background:${BRAND_COLOR[b.brand]}"></i>${esc(b.brand)}</span>`).join("")}<span>Dot size grows with review count</span></div>`;
-  $("trend").innerHTML=s;
-})();
-
 // ----- validation
 (function(){
   const v=D.validation||{}, el=$("validation"), parts=[];
@@ -332,23 +542,6 @@ $("mix").innerHTML = D.brands.map(b=>{
   if(v.spearman_vs_rating_overall!=null) parts.push(`<div class="stat" style="margin-top:14px"><div><b>${sgn(v.spearman_vs_rating_overall)}</b><span>Spearman ρ vs star ratings</span></div></div>`);
   else parts.push(`<div class="empty">No star ratings available for a rating check.</div>`);
   el.innerHTML=parts.join("");
-})();
-
-// ----- explorer
-(function(){
-  const fb=$("fBrand"), ft=$("fTheme"), fs=$("fSort");
-  fb.innerHTML=`<option value="">All brands</option>`+D.brands.map(b=>`<option>${esc(b.brand)}</option>`).join("");
-  ft.innerHTML=`<option value="">All themes</option>`+D.themes.map(t=>`<option value="${t}">${THEME_LABEL(t)}</option>`).join("");
-  function draw(){
-    let rows=D.sentences.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.theme===ft.value));
-    rows.sort((a,b)=>fs.value==="neg"?a.score-b.score:b.score-a.score);
-    $("examples").innerHTML = rows.length ? rows.slice(0,20).map(r=>`
-      <div class="ex" style="--c:${BRAND_COLOR[r.brand]||"var(--accent)"}">
-        <div class="t"><span class="score" style="background:${r.score>=0?"var(--pos)":"var(--neg)"}">${sgn(r.score)}</span>
-        <b style="color:var(--text)">${esc(r.brand)}</b> · ${THEME_LABEL(r.theme)}</div>${esc(r.text)}</div>`).join("")
-      : `<div class="empty">No example sentences for this filter.</div>`;
-  }
-  [fb,ft,fs].forEach(e=>e.addEventListener("change",draw)); draw();
 })();
 
 $("themeBtn").addEventListener("click",()=>{
