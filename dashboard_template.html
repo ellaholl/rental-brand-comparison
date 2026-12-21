@@ -140,7 +140,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
 </head>
 <body>
 <header class="bar">
-  <div class="bar-l"><a class="back" href="https://ellaholl.github.io/projects/rental-brands-sentiment-analysis/" aria-label="Back to Ella Holl's portfolio" title="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a><a class="logo" href="#top">rental reviews <span>· Ella Holl</span></a></div>
+  <div class="bar-l"><a class="back" href="https://ellaholl.com/projects/rental-brands-sentiment-analysis/" aria-label="Back to Ella Holl's portfolio" title="Back"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a><a class="logo" href="#top">rental reviews <span>· Ella Holl</span></a></div>
   <nav aria-label="Sections"><a href="#overview">Overview</a><a href="#time">Over time</a><a href="#themes">Themes</a><a href="#tests">Tests</a><a href="#sentences">Sentences</a></nav>
 </header>
 <main id="top">
@@ -158,6 +158,9 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
 <div id="banner"></div>
 <div class="rnote" id="rnote"></div>
 <div class="tiles" id="kpis"></div>
+<div class="card" style="margin-top:12px"><h3>Takeaways</h3>
+  <p class="sub" id="takeSub"></p>
+  <ul class="lim" id="takeaways"></ul></div>
 
 <h2 id="overview">Overview</h2>
 <div class="grid">
@@ -188,9 +191,12 @@ code{font-family:"JetBrains Mono",monospace;font-size:12.5px}
 <div class="card scroll" style="margin-bottom:12px"><h3>Theme heatmap</h3>
   <p class="sub">Mean sentence sentiment per theme and brand. Faded cells have too few mentions to trust.</p>
   <div id="heat"></div></div>
+<div class="card scroll" style="margin-bottom:12px"><h3>What reviewers bring up</h3>
+  <p class="sub">Share of each brand's reviews that mention a theme, and how many of those theme sentences are negative. Sentiment shows how people feel; this shows what they talk about.</p>
+  <div id="volume"></div></div>
 <div class="grid">
   <div class="card"><h3>Biggest theme gaps</h3>
-    <p class="sub">Spread between the best and worst brand on each theme (trusted cells only).</p>
+    <p class="sub" id="gapSub">Spread between the best and worst brand on each theme.</p>
     <div id="gaps"></div></div>
   <div class="card"><h3>Shared problems</h3>
     <p class="sub">Themes with negative average sentiment for every brand.</p>
@@ -255,9 +261,9 @@ const scoreColor = v => v>=0 ? `rgba(102,152,204,${Math.min(1,v*1.5)*0.8+0.1})` 
 
 // ===== date range state
 const BRANDS = D.brands.map(b=>b.brand);
-const MIN_N = D.meta.min_n, MIN_THEME_N = D.meta.min_theme_n || 5;
+const MIN_N = D.meta.min_n, MIN_THEME_N = D.meta.min_theme_n || 5, COMPARE_MIN = D.meta.min_compare_mentions || 30;
 const R = (D.reviews||[]).map(r=>({brand:r[0], date:r[1], score:r[2], rating:r[3], source:r[4]}));
-const A = (D.aspects||[]).map(r=>({brand:r[0], theme:r[1], date:r[2], score:r[3], source:r[4]}));
+const A = (D.aspects||[]).map(r=>({brand:r[0], theme:r[1], date:r[2], score:r[3], source:r[4], rid:r[5]}));
 const SOURCE_LABEL = {"apple-app-store":"Apple App Store", "google-play":"Google Play", "reddit":"Reddit", "trustpilot-export":"Trustpilot"};
 const srcLabel = s => SOURCE_LABEL[s] || String(s).replace(/[-_]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const SOURCES = [...new Set(R.map(r=>r.source))].sort((a,b)=>R.filter(r=>r.source===b).length-R.filter(r=>r.source===a).length);
@@ -321,15 +327,145 @@ function themeMatrix(rows){
   return out;
 }
 
-// ===== renderers
-function renderLede(rows, bs){
-  const ok=bs.filter(b=>b.reviews).sort((a,b)=>b.mean_sentiment-a.mean_sentiment);
-  const what = SRC.size===1 ? `${srcLabel([...SRC][0])} reviews` : "reviews";
-  const when = RANGE.id==="all" ? "since " + new Date(FIRST+"T00:00:00Z").getUTCFullYear() : RANGE.label.toLowerCase().replace(/^year /,"in ");
-  if(ok.length<2){ $("lede").innerHTML=`${esc(what)} of three clothing rental subscriptions, scored for sentiment. <b>${rows.length}</b> reviews ${esc(when)}.`; return; }
-  const hi=ok[0], lo=ok[ok.length-1];
-  $("lede").innerHTML = `Across <b>${rows.length}</b> ${esc(what)} ${esc(when)}, <b>${esc(hi.brand)}</b> customers are the most positive (${sgn(hi.mean_sentiment)} on a −1 to +1 scale) and <b>${esc(lo.brand)}</b> customers the least (${sgn(lo.mean_sentiment)}).`;
+
+// ===== head-to-head tests for the selected range (mirror analyze.py: permutation test, Holm, Cliff's delta)
+function permP(a,b,n=2000){
+  const r=rng(a.length*31+b.length*17+7), pooled=a.concat(b), m=pooled.length, na=a.length;
+  const tot=pooled.reduce((s,v)=>s+v,0), obs=Math.abs(mean(a)-mean(b)); let c=0;
+  for(let i=0;i<n;i++){
+    for(let j=m-1;j>0;j--){ const k=(r()*(j+1))|0, t=pooled[j]; pooled[j]=pooled[k]; pooled[k]=t; }
+    let sa=0; for(let j=0;j<na;j++) sa+=pooled[j];
+    if(Math.abs(sa/na-(tot-sa)/(m-na))>=obs-1e-12) c++;
+  }
+  return (c+1)/(n+1);
 }
+function cliff(a,b){ const rk=ranks(a.concat(b)); let s=0; for(let i=0;i<a.length;i++) s+=rk[i]; return 2*(s-a.length*(a.length+1)/2)/(a.length*b.length)-1; }
+const effLabel = d => { d=Math.abs(d); return d<0.147?"negligible":d<0.33?"small":d<0.474?"medium":"large"; };
+function holmAdj(p){ const o=p.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]), out=new Array(p.length); let run=0;
+  o.forEach(([v,i],k)=>{ run=Math.max(run,(p.length-k)*v); out[i]=Math.min(1,run); }); return out; }
+function pairTests(rows){
+  const sc={}; BRANDS.forEach(b=>sc[b]=rows.filter(r=>r.brand===b).map(r=>r.score));
+  const ok=BRANDS.filter(b=>sc[b].length>=MIN_N), pairs=[];
+  for(let i=0;i<ok.length;i++) for(let j=i+1;j<ok.length;j++){
+    const a=ok[i], b=ok[j], d=cliff(sc[a],sc[b]);
+    pairs.push({a, b, diff:mean(sc[a])-mean(sc[b]), p:permP(sc[a],sc[b]), delta:d, effect:effLabel(d)});
+  }
+  holmAdj(pairs.map(p=>p.p)).forEach((v,i)=>{ pairs[i].p_holm=v; pairs[i].sig=v<0.05; });
+  return {ok, pairs};
+}
+const pairOf = (T,x,y) => T.pairs.find(p=>(p.a===x&&p.b===y)||(p.a===y&&p.b===x));
+// Brands grouped best first; a brand joins the current group unless it differs clearly from someone in it.
+function tiers(bs,T){
+  const out=[];
+  bs.filter(b=>T.ok.includes(b.brand)).sort((a,b)=>b.mean_sentiment-a.mean_sentiment).forEach(b=>{
+    const cur=out[out.length-1];
+    if(cur && !cur.some(c=>pairOf(T,c.brand,b.brand)?.sig)) cur.push(b); else out.push([b]);
+  });
+  return out;
+}
+const andList = a => a.length<2 ? a.join("") : a.slice(0,-1).join(", ")+(a.length>2?",":"")+" and "+a[a.length-1];
+const bList = g => andList(g.map(b=>`<b>${esc(b.brand)}</b>`));
+const pTxt = p => p<0.001 ? "p < 0.001" : `p = ${num(p,3)}`;
+function gapBetween(T, upper, lower){
+  const ps=[]; upper.forEach(u=>lower.forEach(l=>{ const p=pairOf(T,u.brand,l.brand); if(p) ps.push(p); }));
+  const d=ps.map(p=>Math.abs(p.diff)), lo=Math.min(...d), hi=Math.max(...d);
+  const eff=[...new Set(ps.map(p=>p.effect))];
+  return {txt: lo.toFixed(2)===hi.toFixed(2) ? lo.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`, eff: andList(eff)};
+}
+
+// ===== renderers
+function renderLede(rows, bs, T){
+  const what = SRC.size===1 ? `${srcLabel([...SRC][0])} reviews` : "reviews";
+  const when = RANGE.id==="all" ? "since " + new Date(FIRST+"T00:00:00Z").getUTCFullYear()
+    : RANGE.id==="custom" ? "in this date range" : /^y\d{4}$/.test(RANGE.id) ? "in " + RANGE.id.slice(1) : "in the " + RANGE.label.toLowerCase();
+  const low = bs.filter(b=>b.reviews && b.reviews<MIN_N);
+  const lowTxt = low.length ? ` ${bList(low)} ${low.length>1?"have":"has"} fewer than ${MIN_N} reviews here, so no verdict.` : "";
+  const base = `Across <b>${rows.length}</b> ${esc(what)} ${esc(when)}, `;
+  if(T.ok.length<2){ $("lede").innerHTML = base + `there are too few reviews per brand to compare them.` + lowTxt; return; }
+  const tr = tiers(bs,T), m = g => andList(g.map(b=>sgn(b.mean_sentiment)));
+  if(tr.length===1){ $("lede").innerHTML = base + `no brand's customers are clearly more positive than another's (${bList(tr[0])}: ${m(tr[0])} on a −1 to +1 scale).` + lowTxt; return; }
+  const top=tr[0], bot=tr[tr.length-1], g=gapBetween(T, top, bot);
+  const topTxt = top.length>1 ? `${bList(top)} customers are statistically tied at the top (${m(top)} on a −1 to +1 scale)`
+                              : `${bList(top)} customers are the most positive (${m(top)} on a −1 to +1 scale)`;
+  const botTxt = `${bList(bot)} ${bot.length>1?"trail":"trails"} at ${m(bot)}, ${g.txt} lower (${g.eff} effect)`;
+  const mid = tr.slice(1,-1).flat();
+  $("lede").innerHTML = base + topTxt + (mid.length ? `, ${bList(mid)} ${mid.length>1?"sit":"sits"} in between` : "") + `, and ` + botTxt + `.` + lowTxt;
+}
+
+// Plain-language findings, written from the numbers on every load. A sentence only appears when the data backs it.
+function renderTakeaways(rows, bs, T, matrix, vol){
+  const out=[], ok=bs.filter(b=>T.ok.includes(b.brand));
+  $("takeSub").textContent = `Written by code from the selected range and sources, so they stay current as reviews arrive. A difference is only called when a Holm-corrected permutation test gives p < 0.05 and each brand has ${MIN_N}+ reviews; theme claims need ${COMPARE_MIN}+ mentions.`;
+  // 1. which differences are real
+  T.pairs.slice().sort((x,y)=>x.p_holm-y.p_holm).forEach(p=>{
+    const [hi,lo] = p.diff>=0 ? [p.a,p.b] : [p.b,p.a];
+    out.push(p.sig
+      ? `<b>${esc(hi)}</b> beats <b>${esc(lo)}</b> by ${Math.abs(p.diff).toFixed(2)} on the −1 to +1 scale, a ${p.effect} effect (Holm ${pTxt(p.p_holm)}).`
+      : `<b>${esc(p.a)}</b> and <b>${esc(p.b)}</b> are not clearly different (${sgn(p.diff)}, Holm ${pTxt(p.p_holm)}), so neither should be called the winner.`);
+  });
+  // 2. negative share
+  if(ok.length>1){
+    const s=ok.slice().sort((a,b)=>b.pct_negative-a.pct_negative);
+    if(s[0].pct_negative-s[s.length-1].pct_negative>=10)
+      out.push(`<b>${num(s[0].pct_negative,0)}%</b> of ${esc(s[0].brand)} reviews read as negative, against ${andList(s.slice(1).map(b=>`${num(b.pct_negative,0)}% for ${esc(b.brand)}`))}.`);
+  }
+  // 3. each brand's weakest and strongest themes
+  const cells = b => matrix.filter(r=>r.brand===b && r.mentions>=COMPARE_MIN).sort((x,y)=>x.mean_sentiment-y.mean_sentiment);
+  const bottom3 = {};
+  ok.forEach(b=>{
+    const c=cells(b.brand); if(c.length<4) return;
+    const w=c.slice(0,3), top=c[c.length-1]; bottom3[b.brand]=w.map(r=>r.theme);
+    out.push(`<b>${esc(b.brand)}</b> is weakest on ${andList(w.map(r=>`${THEME_LABEL(r.theme)} (${sgn(r.mean_sentiment)})`))} and strongest on ${THEME_LABEL(top.theme)} (${sgn(top.mean_sentiment)}).`);
+  });
+  // 4. weak spots several brands share
+  const names=Object.keys(bottom3);
+  if(names.length>1){
+    const common=bottom3[names[0]].filter(t=>names.every(n=>bottom3[n].includes(t)));
+    if(common.length) out.push(`${andList(common.map(THEME_LABEL))} ${common.length>1?"are":"is"} among the three weakest themes for ${andList(names.map(esc))} alike: a shared weak spot rather than one brand's problem.`);
+  }
+  // 5. what each brand's reviewers talk about most
+  ok.forEach(b=>{ const v=vol.filter(r=>r.brand===b.brand && r.mentions>=COMPARE_MIN).sort((x,y)=>y.share-x.share)[0];
+    if(v) out.push(`${esc(b.brand)} reviewers bring up ${THEME_LABEL(v.theme)} most: ${num(v.share,0)}% of reviews, ${num(v.pct_negative,0)}% of those sentences negative.`); });
+  // 6. year over year, all-time view only
+  if(RANGE.id==="all"){
+    const yrs=[...new Set(rows.filter(r=>r.date).map(r=>r.date.slice(0,4)))].sort(), y1=yrs[yrs.length-1], y0=yrs[yrs.length-2];
+    if(y0){
+      const tests=BRANDS.map(b=>{ const a=rows.filter(r=>r.brand===b&&r.date?.startsWith(y1)).map(r=>r.score), z=rows.filter(r=>r.brand===b&&r.date?.startsWith(y0)).map(r=>r.score);
+        return a.length>=MIN_N && z.length>=MIN_N ? {b, a, z, p:permP(a,z)} : null; }).filter(Boolean);
+      holmAdj(tests.map(t=>t.p)).forEach((p,i)=>{ const t=tests[i]; if(p<0.05)
+        out.push(`<b>${esc(t.b)}</b> is ${mean(t.a)>mean(t.z)?"up":"down"} in ${y1} vs ${y0} (${sgn(mean(t.a))} vs ${sgn(mean(t.z))}, n = ${t.a.length} / ${t.z.length}, Holm ${pTxt(p)})${y1===LAST.slice(0,4)&&!LAST.endsWith("12-31")?`; ${y1} is a partial year`:""}.`); });
+    }
+  }
+  $("takeaways").innerHTML = out.length ? out.map(t=>`<li>${t}</li>`).join("") : `<li>Too few reviews in this range to say anything with confidence.</li>`;
+}
+
+// Share of reviews that mention each theme (a review counts once per theme).
+function themeVolume(rows, arows, matrix){
+  const tot={}; BRANDS.forEach(b=>tot[b]=rows.filter(r=>r.brand===b).length);
+  const neg={}; matrix.forEach(r=>neg[r.brand+"|"+r.theme]=r.pct_negative);
+  const out=[];
+  BRANDS.forEach(b=>D.themes.forEach(t=>{
+    const g=arows.filter(r=>r.brand===b&&r.theme===t); if(!g.length||!tot[b]) return;
+    const ids=new Set(g.map(r=>r.rid));
+    out.push({brand:b, theme:t, mentions:g.length, reviews:ids.size, share:ids.size/tot[b]*100, pct_negative:neg[b+"|"+t]});
+  }));
+  return out;
+}
+function renderVolume(vol){
+  const cell={}; vol.forEach(r=>cell[r.brand+"|"+r.theme]=r);
+  const mx=Math.max(1,...vol.map(r=>r.share));
+  let h=`<table><thead><tr><th class="l">Theme</th>${BRANDS.map(b=>`<th><span style="color:${BRAND_COLOR[b]}">●</span> ${esc(b)}</th>`).join("")}</tr></thead><tbody>`;
+  D.themes.forEach(t=>{
+    h+=`<tr><th class="l" style="color:var(--text)">${THEME_LABEL(t)}</th>`;
+    BRANDS.forEach(b=>{ const r=cell[b+"|"+t];
+      h+= r ? `<td class="cell" title="${esc(b)} / ${THEME_LABEL(t)}: ${r.reviews} reviews, ${r.mentions} sentences">
+          <b>${num(r.share,0)}%</b><div style="height:6px;border-radius:999px;background:var(--line);margin:4px 0"><div style="height:6px;border-radius:999px;width:${r.share/mx*100}%;background:${BRAND_COLOR[b]}"></div></div>
+          <small>${num(r.pct_negative,0)}% negative</small></td>` : `<td class="cell none">–<small>no mentions</small></td>`; });
+    h+="</tr>";
+  });
+  $("volume").innerHTML=h+"</tbody></table>";
+}
+
 function renderNote(rows){
   const days = RANGE.from && RANGE.to ? Math.round((new Date(RANGE.to)-new Date(RANGE.from))/864e5)+1 : null;
   const span = RANGE.id==="all" ? `${fmtDate(FIRST)} to ${fmtDate(LAST)}` : `${fmtDate(RANGE.from||FIRST)} to ${fmtDate(RANGE.to||LAST)}`;
@@ -341,12 +477,13 @@ function renderNote(rows){
     ${few.length&&rows.length?`<span class="chip warn">Below ${MIN_N} reviews: ${few.map(esc).join(", ")}</span>`:""}`;
 }
 
-function renderKpis(bs){
+function renderKpis(bs, T){
   const ranked=bs.filter(b=>b.reviews).sort((a,b)=>b.mean_sentiment-a.mean_sentiment), empty=bs.filter(b=>!b.reviews);
-  $("kpis").innerHTML = ranked.map((b,i)=>{
+  const tr=tiers(bs,T), rankOf={}; tr.forEach((g,i)=>g.forEach(b=>rankOf[b.brand]=g.length>1?`#${i+1} (tied)`:`#${i+1}`));
+  $("kpis").innerHTML = ranked.map(b=>{
     const st=TILE[b.brand], ok=b.status==="ok";
     return `<div class="tile" style="background:${st.tile};color:${st.ink}">
-      <div><div class="rk">#${i+1} · n = ${b.reviews}${ok?"":" · too few to trust"}</div><div class="nm">${esc(b.brand)}</div></div>
+      <div><div class="rk">${ok?rankOf[b.brand]:"no verdict"} · n = ${b.reviews}${ok?"":" · too few to trust"}</div><div class="nm">${esc(b.brand)}</div></div>
       <div><div class="big">${sgn(b.mean_sentiment)}</div>
         <div class="cap">mean sentiment${b.ci_low==null?"":`, 95% CI ${num(b.ci_low)} to ${num(b.ci_high)}`}</div>
         <div class="row"><div><b>${sgn(b.net_sentiment,0)}</b>net</div><div><b>${b.avg_rating==null?"–":num(b.avg_rating,1)+" ★"}</b>avg stars</div><div><b>${b.spearman_vs_rating==null?"–":sgn(b.spearman_vs_rating)}</b>vs stars (ρ)</div></div></div></div>`;
@@ -402,7 +539,8 @@ function renderHeat(matrix){
 
 function renderGapsShared(matrix, rows){
   const by={};
-  matrix.filter(r=>!r.low_n).forEach(r=>(by[r.theme]=by[r.theme]||[]).push(r));
+  matrix.filter(r=>r.mentions>=COMPARE_MIN).forEach(r=>(by[r.theme]=by[r.theme]||[]).push(r));
+  $("gapSub").textContent=`Spread between the best and worst brand on each theme. Only brand and theme pairs with ${COMPARE_MIN}+ mentions are compared, so a small brand can't top the list on a handful of sentences.`;
   const gaps=Object.entries(by).filter(([,v])=>v.length>1).map(([t,v])=>{
     v.sort((a,b)=>b.mean_sentiment-a.mean_sentiment);
     return {t,hi:v[0],lo:v[v.length-1],spread:v[0].mean_sentiment-v[v.length-1].mean_sentiment};
@@ -515,23 +653,29 @@ function renderYearly(rows){
 const fb=$("fBrand"), ft=$("fTheme"), fs=$("fSort");
 fb.innerHTML=`<option value="">All brands</option>`+BRANDS.map(b=>`<option>${esc(b)}</option>`).join("");
 ft.innerHTML=`<option value="">All themes</option>`+D.themes.map(t=>`<option value="${t}">${THEME_LABEL(t)}</option>`).join("");
+// A sentence tagged with several themes is listed once, with all its themes.
+const SENT = (()=>{ const m=new Map();
+  D.sentences.forEach(r=>{ const k=r.brand+"|"+(r.date||"")+"|"+r.text;
+    if(!m.has(k)) m.set(k,{...r, themes:[]}); const e=m.get(k); if(!e.themes.includes(r.theme)) e.themes.push(r.theme); });
+  return [...m.values()]; })();
 function renderExplorer(){
-  let rows=D.sentences.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.theme===ft.value)&&(r.date===undefined||inRange(r.date))&&srcOK(r.source));
+  let rows=SENT.filter(r=>(!fb.value||r.brand===fb.value)&&(!ft.value||r.themes.includes(ft.value))&&(r.date===undefined||inRange(r.date))&&srcOK(r.source));
   rows.sort((a,b)=>fs.value==="neg"?a.score-b.score:b.score-a.score);
   $("examples").innerHTML = rows.length ? rows.slice(0,20).map(r=>`
     <div class="ex" style="--c:${BRAND_COLOR[r.brand]||"var(--accent)"}">
       <div class="t"><span class="score" style="background:${r.score>=0?"var(--pos)":"var(--neg)"}">${sgn(r.score)}</span>
-      <b style="color:var(--text)">${esc(r.brand)}</b> · ${THEME_LABEL(r.theme)}${r.date?` · ${fmtDate(r.date)}`:""}${r.source?` · ${esc(srcLabel(r.source))}`:""}</div>${esc(r.text)}</div>`).join("")
+      <b style="color:var(--text)">${esc(r.brand)}</b> · ${r.themes.map(THEME_LABEL).join(", ")}${r.date?` · ${fmtDate(r.date)}`:""}${r.source?` · ${esc(srcLabel(r.source))}`:""}</div>${esc(r.text)}</div>`).join("")
     : `<div class="empty">No example sentences for this filter and date range.</div>`;
 }
 [fb,ft,fs].forEach(e=>e.addEventListener("change",renderExplorer));
 
 // ----- wire up the range controls
 function render(){
-  const rows=R.filter(keep), bs=brandSummary(rows), matrix=themeMatrix(A.filter(keep));
+  const rows=R.filter(keep), bs=brandSummary(rows), arows=A.filter(keep), matrix=themeMatrix(arows);
+  const T=pairTests(rows), vol=themeVolume(rows, arows, matrix);
   renderSources();
-  renderNote(rows); renderLede(rows, bs); renderKpis(bs); renderSentChart(bs); renderMix(bs);
-  renderHeat(matrix); renderGapsShared(matrix, rows); renderTrend(rows); renderYearly(rows); renderExplorer();
+  renderNote(rows); renderLede(rows, bs, T); renderKpis(bs, T); renderTakeaways(rows, bs, T, matrix, vol); renderSentChart(bs); renderMix(bs);
+  renderHeat(matrix); renderVolume(vol); renderGapsShared(matrix, rows); renderTrend(rows); renderYearly(rows); renderExplorer();
   [...$("presets").children].forEach(btn=>btn.setAttribute("aria-pressed", String(btn.dataset.id===RANGE.id)));
   $("yearSel").value = RANGE.id.startsWith("y") && RANGE.id!=="1y" ? RANGE.id.slice(1) : "";
   $("fromIn").value = RANGE.from||""; $("toIn").value = RANGE.to||"";

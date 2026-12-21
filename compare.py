@@ -66,15 +66,17 @@ def review_records(df):
 
 
 def aspect_records(asp, df):
-    """One compact row per theme sentence: [brand, theme, date, score, source]."""
+    """One compact row per theme sentence: [brand, theme, date, score, source, review index].
+    The review index lets the dashboard count how many reviews mention a theme, not just sentences."""
     if not len(asp):
         return []
     dates = df.set_index("review_id")["date"] if "date" in df else None
     sources = df.set_index("review_id")["source"]
+    rid = {k: i for i, k in enumerate(df["review_id"])}
     out = []
     for r in asp.itertuples():
         d = None if dates is None or pd.isna(dates.get(r.review_id)) else dates[r.review_id].strftime("%Y-%m-%d")
-        out.append([r.brand, r.theme, d, round(float(r.score), 4), sources[r.review_id]])
+        out.append([r.brand, r.theme, d, round(float(r.score), 4), sources[r.review_id], rid[r.review_id]])
     return out
 
 
@@ -110,7 +112,7 @@ def build_results(res, args):
     synthetic = bool("source" in df and df["source"].astype(str).str.startswith("synthetic").any())
     return clean_json({
         "meta": {"model": args.model, "n_reviews": len(df), "synthetic": synthetic,
-                 "min_n": args.min_n, "min_theme_n": args.min_theme_n,
+                 "min_n": args.min_n, "min_theme_n": args.min_theme_n, "min_compare_mentions": args.min_compare_mentions,
                  "generated": datetime.date.today().isoformat(),
                  "pos_threshold": POS, "neg_threshold": NEG,
                  "date_range": [str(df["date"].min())[:10], str(df["date"].max())[:10]]
@@ -136,6 +138,8 @@ def main():
     ap.add_argument("--model", choices=["vader", "transformer"], default="vader")
     ap.add_argument("--min-n", type=int, default=30, help="reviews per brand needed before a comparison is trusted")
     ap.add_argument("--min-theme-n", type=int, default=5, help="mentions needed before a theme cell is trusted")
+    ap.add_argument("--min-compare-mentions", type=int, default=30,
+                    help="mentions a brand needs on a theme before it is compared or written into the takeaways")
     ap.add_argument("--permutations", type=int, default=5000)
     a = ap.parse_args()
 
