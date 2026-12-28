@@ -3194,3 +3194,12 @@ review_id,brand,theme,sentence,reviewer_type,score
 1067,Rent the Runway,fit_sizing,"In my experience using the membership, the clothes have been in bad condition and the fit has been very poor.",consumer,-0.659
 1067,Rent the Runway,condition,"In my experience using the membership, the clothes have been in bad condition and the fit has been very poor.",consumer,-0.659
 1067,Rent the Runway,subscription,"In my experience using the membership, the clothes have been in bad condition and the fit has been very poor.",consumer,-0.659
+1069,Nuuly,fit_sizing,Great fit.,consumer,0.765
+1072,Nuuly,fit_sizing,Perfect fit for casual or dressy outfit,consumer,0.7906
+1074,Nuuly,subscription,"I tried Nuuly for a few months and for the most part enjoyed it, until I was charged for an item that I most definitely sent back and was accused of keeping.",consumer,0.5531
+1074,Nuuly,condition,I had that happen in one of my first shipments and they located the item after sending me a message that it was missing.,consumer,-0.296
+1074,Nuuly,delivery,I had that happen in one of my first shipments and they located the item after sending me a message that it was missing.,consumer,-0.296
+1074,Nuuly,subscription,Just a heads up that you may be charged for items you don’t keep when they can’t locate them.,consumer,-0.2023
+1075,BNTO,app_website,app keeps crashing please make it better.,consumer,0.6369
+1076,Rent the Runway,app_website,App won't work.,consumer,0.0
+1076,Rent the Runway,app_website,App doesn't work so I can't see anything.,consumer,0.0

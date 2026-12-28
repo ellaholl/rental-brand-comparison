@@ -1,64 +1,64 @@
 {
   "meta": {
     "model": "vader",
-    "n_reviews": 1068,
+    "n_reviews": 1077,
     "synthetic": false,
     "min_n": 30,
     "min_theme_n": 5,
     "min_compare_mentions": 30,
-    "generated": "2026-12-21",
+    "generated": "2026-12-28",
     "pos_threshold": 0.05,
     "neg_threshold": -0.05,
     "date_range": [
       "2021-07-26",
-      "2026-12-15"
+      "2026-12-26"
     ]
   },
   "brands": [
     {
       "brand": "BNTO",
-      "reviews": 62,
+      "reviews": 63,
       "mean_sentiment": 0.6706,
-      "ci_low": 0.564,
-      "ci_high": 0.7676,
-      "pct_positive": 87.0968,
-      "pct_neutral": 1.6129,
-      "pct_negative": 11.2903,
-      "net_sentiment": 75.8065,
+      "ci_low": 0.5585,
+      "ci_high": 0.7709,
+      "pct_positive": 87.3016,
+      "pct_neutral": 1.5873,
+      "pct_negative": 11.1111,
+      "net_sentiment": 76.1905,
       "status": "ok",
-      "avg_rating": 3.8387,
-      "rated_reviews": 62,
-      "spearman_vs_rating": 0.4583
+      "avg_rating": 3.7937,
+      "rated_reviews": 63,
+      "spearman_vs_rating": 0.4668
     },
     {
       "brand": "Nuuly",
-      "reviews": 502,
-      "mean_sentiment": 0.6383,
-      "ci_low": 0.5919,
-      "ci_high": 0.6814,
-      "pct_positive": 85.6574,
-      "pct_neutral": 1.5936,
-      "pct_negative": 12.749,
-      "net_sentiment": 72.9084,
+      "reviews": 509,
+      "mean_sentiment": 0.6393,
+      "ci_low": 0.5932,
+      "ci_high": 0.6821,
+      "pct_positive": 85.6582,
+      "pct_neutral": 1.5717,
+      "pct_negative": 12.7701,
+      "net_sentiment": 72.888,
       "status": "ok",
-      "avg_rating": 4.0518,
-      "rated_reviews": 502,
-      "spearman_vs_rating": 0.5015
+      "avg_rating": 4.057,
+      "rated_reviews": 509,
+      "spearman_vs_rating": 0.5016
     },
     {
       "brand": "Rent the Runway",
-      "reviews": 504,
-      "mean_sentiment": 0.1597,
-      "ci_low": 0.0998,
+      "reviews": 505,
+      "mean_sentiment": 0.1587,
+      "ci_low": 0.1023,
       "ci_high": 0.2194,
-      "pct_positive": 53.5714,
-      "pct_neutral": 6.746,
-      "pct_negative": 39.6825,
-      "net_sentiment": 13.8889,
+      "pct_positive": 53.4653,
+      "pct_neutral": 6.7327,
+      "pct_negative": 39.802,
+      "net_sentiment": 13.6634,
       "status": "ok",
-      "avg_rating": 2.5575,
-      "rated_reviews": 504,
-      "spearman_vs_rating": 0.607
+      "avg_rating": 2.5545,
+      "rated_reviews": 505,
+      "spearman_vs_rating": 0.6073
     }
   ],
   "themes": [
@@ -75,11 +75,11 @@
     {
       "brand": "BNTO",
       "theme": "app_website",
-      "mentions": 63,
-      "mean_sentiment": 0.3027,
-      "ci_low": 0.2095,
-      "ci_high": 0.3897,
-      "pct_negative": 12.6984,
+      "mentions": 64,
+      "mean_sentiment": 0.3079,
+      "ci_low": 0.2067,
+      "ci_high": 0.4026,
+      "pct_negative": 12.5,
       "low_n": false
     },
     {
@@ -95,11 +95,11 @@
     {
       "brand": "Rent the Runway",
       "theme": "app_website",
-      "mentions": 389,
-      "mean_sentiment": 0.0496,
-      "ci_low": 0.0078,
-      "ci_high": 0.0885,
-      "pct_negative": 27.7635,
+      "mentions": 391,
+      "mean_sentiment": 0.0494,
+      "ci_low": 0.0137,
+      "ci_high": 0.089,
+      "pct_negative": 27.6215,
       "low_n": false
     },
     {
@@ -115,11 +115,11 @@
     {
       "brand": "Nuuly",
       "theme": "condition",
-      "mentions": 125,
-      "mean_sentiment": 0.075,
-      "ci_low": -0.0084,
-      "ci_high": 0.1536,
-      "pct_negative": 36.8,
+      "mentions": 126,
+      "mean_sentiment": 0.072,
+      "ci_low": -0.0141,
+      "ci_high": 0.1516,
+      "pct_negative": 37.3016,
       "low_n": false
     },
     {
@@ -145,11 +145,11 @@
     {
       "brand": "Nuuly",
       "theme": "delivery",
-      "mentions": 140,
-      "mean_sentiment": 0.1282,
-      "ci_low": 0.0644,
-      "ci_high": 0.1937,
-      "pct_negative": 22.8571,
+      "mentions": 141,
+      "mean_sentiment": 0.1252,
+      "ci_low": 0.0526,
+      "ci_high": 0.1869,
+      "pct_negative": 23.4043,
       "low_n": false
     },
     {
@@ -175,11 +175,11 @@
     {
       "brand": "Nuuly",
       "theme": "fit_sizing",
-      "mentions": 211,
-      "mean_sentiment": 0.4114,
-      "ci_low": 0.3592,
-      "ci_high": 0.4645,
-      "pct_negative": 7.109,
+      "mentions": 213,
+      "mean_sentiment": 0.4148,
+      "ci_low": 0.3617,
+      "ci_high": 0.468,
+      "pct_negative": 7.0423,
       "low_n": false
     },
     {
@@ -295,11 +295,11 @@
     {
       "brand": "Nuuly",
       "theme": "subscription",
-      "mentions": 108,
-      "mean_sentiment": 0.0971,
-      "ci_low": 0.018,
-      "ci_high": 0.1728,
-      "pct_negative": 31.4815,
+      "mentions": 110,
+      "mean_sentiment": 0.0985,
+      "ci_low": 0.0184,
+      "ci_high": 0.1702,
+      "pct_negative": 31.8182,
       "low_n": false
     },
     {
@@ -317,27 +317,27 @@
     {
       "brand_a": "BNTO",
       "brand_b": "Nuuly",
-      "n_a": 62,
-      "n_b": 502,
-      "mean_diff_a_minus_b": 0.0323,
-      "ci_low": -0.0813,
-      "ci_high": 0.1449,
-      "p_value": 0.6315,
-      "cliffs_delta": 0.0709,
+      "n_a": 63,
+      "n_b": 509,
+      "mean_diff_a_minus_b": 0.0313,
+      "ci_low": -0.0827,
+      "ci_high": 0.1388,
+      "p_value": 0.6393,
+      "cliffs_delta": 0.0627,
       "effect_size": "negligible",
-      "p_holm": 0.6315,
+      "p_holm": 0.6393,
       "verdict": "no clear difference"
     },
     {
       "brand_a": "BNTO",
       "brand_b": "Rent the Runway",
-      "n_a": 62,
-      "n_b": 504,
-      "mean_diff_a_minus_b": 0.5109,
-      "ci_low": 0.3907,
-      "ci_high": 0.6257,
+      "n_a": 63,
+      "n_b": 505,
+      "mean_diff_a_minus_b": 0.512,
+      "ci_low": 0.3893,
+      "ci_high": 0.6246,
       "p_value": 0.0002,
-      "cliffs_delta": 0.4597,
+      "cliffs_delta": 0.4574,
       "effect_size": "medium",
       "p_holm": 0.0006,
       "verdict": "BNTO higher (Holm p<0.05)"
@@ -345,13 +345,13 @@
     {
       "brand_a": "Nuuly",
       "brand_b": "Rent the Runway",
-      "n_a": 502,
-      "n_b": 504,
-      "mean_diff_a_minus_b": 0.4786,
-      "ci_low": 0.4016,
-      "ci_high": 0.5501,
+      "n_a": 509,
+      "n_b": 505,
+      "mean_diff_a_minus_b": 0.4806,
+      "ci_low": 0.4053,
+      "ci_high": 0.5558,
       "p_value": 0.0002,
-      "cliffs_delta": 0.4033,
+      "cliffs_delta": 0.4046,
       "effect_size": "medium",
       "p_holm": 0.0006,
       "verdict": "Nuuly higher (Holm p<0.05)"
@@ -361,17 +361,17 @@
     {
       "brand": "BNTO",
       "source": "apple-app-store",
-      "reviews": 62
+      "reviews": 63
     },
     {
       "brand": "Nuuly",
       "source": "apple-app-store",
-      "reviews": 502
+      "reviews": 509
     },
     {
       "brand": "Rent the Runway",
       "source": "apple-app-store",
-      "reviews": 504
+      "reviews": 505
     }
   ],
   "trend": [
@@ -480,8 +480,8 @@
     {
       "brand": "BNTO",
       "month": "2026-12",
-      "mean": 0.9549,
-      "n": 2
+      "mean": 0.8601,
+      "n": 3
     },
     {
       "brand": "Nuuly",
@@ -822,8 +822,8 @@
     {
       "brand": "Nuuly",
       "month": "2026-12",
-      "mean": 0.8068,
-      "n": 17
+      "mean": 0.7786,
+      "n": 24
     },
     {
       "brand": "Rent the Runway",
@@ -1206,13 +1206,13 @@
     {
       "brand": "Rent the Runway",
       "month": "2026-12",
-      "mean": -0.7715,
-      "n": 2
+      "mean": -0.6333,
+      "n": 3
     }
   ],
   "shared_weak": [],
   "validation": {
-    "spearman_vs_rating_overall": 0.65
+    "spearman_vs_rating_overall": 0.651
   },
   "sentences": [
     {
@@ -15227,6 +15227,69 @@
       "2026-11-06",
       -0.5513,
       2,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-26",
+      0.9403,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-26",
+      0.9726,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-26",
+      0.9001,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-25",
+      0.6124,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-23",
+      0.7906,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-20",
+      0.8709,
+      5,
+      "apple-app-store"
+    ],
+    [
+      "Nuuly",
+      "2026-12-20",
+      -0.1161,
+      1,
+      "apple-app-store"
+    ],
+    [
+      "BNTO",
+      "2026-12-20",
+      0.6705,
+      1,
+      "apple-app-store"
+    ],
+    [
+      "Rent the Runway",
+      "2026-12-23",
+      -0.357,
+      1,
       "apple-app-store"
     ]
   ],
@@ -40790,6 +40853,78 @@
       -0.659,
       "apple-app-store",
       1067
+    ],
+    [
+      "Nuuly",
+      "fit_sizing",
+      "2026-12-26",
+      0.765,
+      "apple-app-store",
+      1069
+    ],
+    [
+      "Nuuly",
+      "fit_sizing",
+      "2026-12-23",
+      0.7906,
+      "apple-app-store",
+      1072
+    ],
+    [
+      "Nuuly",
+      "subscription",
+      "2026-12-20",
+      0.5531,
+      "apple-app-store",
+      1074
+    ],
+    [
+      "Nuuly",
+      "condition",
+      "2026-12-20",
+      -0.296,
+      "apple-app-store",
+      1074
+    ],
+    [
+      "Nuuly",
+      "delivery",
+      "2026-12-20",
+      -0.296,
+      "apple-app-store",
+      1074
+    ],
+    [
+      "Nuuly",
+      "subscription",
+      "2026-12-20",
+      -0.2023,
+      "apple-app-store",
+      1074
+    ],
+    [
+      "BNTO",
+      "app_website",
+      "2026-12-20",
+      0.6369,
+      "apple-app-store",
+      1075
+    ],
+    [
+      "Rent the Runway",
+      "app_website",
+      "2026-12-23",
+      0.0,
+      "apple-app-store",
+      1076
+    ],
+    [
+      "Rent the Runway",
+      "app_website",
+      "2026-12-23",
+      0.0,
+      "apple-app-store",
+      1076
     ]
   ]
 }
